@@ -1,0 +1,12 @@
+Proxy Policies drives the Squid web proxy (os-squid) from one set of pages:
+
+- per network: transparent and/or explicit proxy, default action, anti-bypass
+  (QUIC, DNS over TLS / HTTPS, name check, internal destinations);
+- one ordered list of allow / deny rules for transparent and explicit clients
+  (client groups, domain lists, downloadable categories, schedules);
+- Active Directory single sign-on (Kerberos) with rules by group;
+- WPAD / PAC publication (DHCP option 252 and a small web server);
+- temporary access, live log, open connections, reports, rule tester,
+  export / import, setup wizard.
+
+HTTPS is never decrypted: decisions use the announced name (SNI).

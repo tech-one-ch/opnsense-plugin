@@ -1,0 +1,60 @@
+<acl>
+    <!-- everything (settings, Active Directory keytab, export / import, Squid engine): the historical privilege -->
+    <page-services-proxypolicies>
+        <name>Proxy: all pages (settings included)</name>
+        <patterns>
+            <pattern>ui/proxypolicies/*</pattern>
+            <pattern>api/proxypolicies/*</pattern>
+        </patterns>
+    </page-services-proxypolicies>
+    <!-- policy: networks, rules, objects, wizard, Apply; no settings, keytab or backup -->
+    <page-proxypolicies-policy>
+        <name>Proxy: policy (networks, rules, objects, Apply)</name>
+        <patterns>
+            <pattern>ui/proxypolicies/</pattern>
+            <pattern>ui/proxypolicies/index</pattern>
+            <pattern>ui/proxypolicies/index/networks*</pattern>
+            <pattern>ui/proxypolicies/index/rules*</pattern>
+            <pattern>ui/proxypolicies/index/objects*</pattern>
+            <pattern>ui/proxypolicies/index/wizard*</pattern>
+            <!-- per-item endpoints only: settings/get and settings/set (general, block page, Active Directory) need the full privilege -->
+            <pattern>api/proxypolicies/settings/search_*</pattern>
+            <pattern>api/proxypolicies/settings/get_*</pattern>
+            <pattern>api/proxypolicies/settings/set_*</pattern>
+            <pattern>api/proxypolicies/settings/add_*</pattern>
+            <pattern>api/proxypolicies/settings/del_*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_*</pattern>
+            <pattern>api/proxypolicies/categories/*</pattern>
+            <pattern>api/proxypolicies/wizard/*</pattern>
+            <pattern>api/proxypolicies/service/reconfigure</pattern>
+            <pattern>api/proxypolicies/service/status</pattern>
+            <pattern>api/proxypolicies/service/stats</pattern>
+            <pattern>api/proxypolicies/service/test</pattern>
+            <pattern>api/proxypolicies/service/lists</pattern>
+            <pattern>api/proxypolicies/service/fetch</pattern>
+            <pattern>api/proxypolicies/service/learned</pattern>
+            <pattern>api/proxypolicies/service/show</pattern>
+        </patterns>
+    </page-proxypolicies-policy>
+    <!-- read only: log, open connections, reports -->
+    <page-proxypolicies-log>
+        <name>Proxy: log and reports (read only)</name>
+        <patterns>
+            <pattern>ui/proxypolicies/index/log*</pattern>
+            <pattern>ui/proxypolicies/index/reports*</pattern>
+            <pattern>api/proxypolicies/log/*</pattern>
+            <pattern>api/proxypolicies/reports/*</pattern>
+            <pattern>api/proxypolicies/service/learned</pattern>
+            <pattern>api/proxypolicies/service/status</pattern>
+        </patterns>
+    </page-proxypolicies-log>
+    <!-- helpdesk: grant / remove temporary access, nothing else -->
+    <page-proxypolicies-temporary>
+        <name>Proxy: temporary access</name>
+        <patterns>
+            <pattern>ui/proxypolicies/index/temporary*</pattern>
+            <pattern>api/proxypolicies/temp/*</pattern>
+            <pattern>api/proxypolicies/service/status</pattern>
+        </patterns>
+    </page-proxypolicies-temporary>
+</acl>

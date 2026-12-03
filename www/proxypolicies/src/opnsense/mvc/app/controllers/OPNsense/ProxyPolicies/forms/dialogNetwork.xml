@@ -1,0 +1,152 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Network and policy</label>
+    </field>
+    <field>
+        <id>network.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.interface</id>
+        <label>Interface</label>
+        <type>dropdown</type>
+        <help>Network (interface with a static IPv4 address) whose clients use the proxy.</help>
+    </field>
+    <field>
+        <id>network.mode</id>
+        <label>Proxy mode</label>
+        <type>dropdown</type>
+        <help>Transparent: HTTP/HTTPS (ports 80/443) is redirected to Squid, nothing to configure on the clients. Explicit: clients use the proxy address (manually or with PAC/WPAD). Both: configured clients use the explicit proxy, the others are redirected. To stop using the proxy on a network, disable or delete its line.</help>
+    </field>
+    <field>
+        <id>network.default_action</id>
+        <label>Default action</label>
+        <type>dropdown</type>
+        <help>What happens to a request of this network that matched no rule. "Deny" = allow-list (recommended). "Learning mode" = allowed but marked in the log: the Log page then lists the names seen, to build a domain list before switching to "Deny".</help>
+    </field>
+    <field>
+        <id>network.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Explicit proxy and authentication</label>
+    </field>
+    <field>
+        <id>network.explicit_address</id>
+        <label>Explicit proxy address</label>
+        <type>dropdown</type>
+        <help>Explicit / Both: address the clients of this network use as proxy. "Address of the interface" = the address of this network's interface on the explicit port (Settings > General). A shared address (Objects > Explicit proxy addresses) can be used by several networks: one proxy name for all of them (needed for Active Directory single sign-on). The rules still decide by client address.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.auth</id>
+        <label>Authentication</label>
+        <type>dropdown</type>
+        <help>Explicit clients only (transparent clients cannot authenticate). "Active Directory": every explicit client must authenticate with its Windows session (Kerberos, no password asked) before the rules, except the client groups below; rules can then use AD groups. Clients that cannot (not in the domain) are refused: put them in a client group without authentication. Needs the Active Directory settings (Settings > Active Directory) and a proxy used by its DNS name.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.auth_exempt</id>
+        <label>Clients without authentication</label>
+        <type>select_multiple</type>
+        <help>Client groups (Objects page) of this network that are never asked to authenticate (printers, servers, devices outside the domain): only the rules by address apply to them.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.wpad</id>
+        <label>Publish the proxy with WPAD</label>
+        <type>checkbox</type>
+        <help>Explicit / Both, with "Manage the PAC file" (Settings). On Apply, the plugin gives the address of the PAC file to the DHCP clients of this network (DHCP option 252, dnsmasq) and opens TCP port 80 from this network to the firewall for wpad.dat only (the web GUI stays closed). Browsers set to "detect the proxy automatically" then use the explicit proxy without any manual setting.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Anti-bypass</label>
+    </field>
+    <field>
+        <id>network.block_quic</id>
+        <label>Block QUIC (HTTP/3)</label>
+        <type>checkbox</type>
+        <help>Firewall block of UDP 80/443 from this network: browsers fall back to HTTP/1-2 over TCP, which goes through the proxy.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.block_dot</id>
+        <label>Block DNS over TLS</label>
+        <type>checkbox</type>
+        <help>Firewall block of TCP/UDP 853 from this network: clients must use the firewall DNS.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.block_doh</id>
+        <label>Block DNS over HTTPS</label>
+        <type>checkbox</type>
+        <help>Refuse the known DNS over HTTPS services (Google, Cloudflare, Quad9, NextDNS, AdGuard...) before every rule. Encrypted DNS hides the names from the firewall and is used by browsers for Encrypted Client Hello.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.strict_names</id>
+        <label>Check names against addresses</label>
+        <type>checkbox</type>
+        <help>Transparent only. The name announced by the client (HTTPS: SNI, HTTP: Host header) must resolve (firewall DNS) to the address it really contacts, else the request is refused; this stops a client announcing an allowed name to reach another server. Without it, a transparent client can reach any server on port 443 by announcing an allowed name. Recommended; in rare cases a site whose DNS answers change very often (CDN) may be refused: check the log.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.block_internal</id>
+        <label>Block internal destinations</label>
+        <type>checkbox</type>
+        <help>Refuse requests to private addresses (10/8, 172.16/12, 192.168/16, 100.64/10, link-local): through the proxy, a client could otherwise reach other internal networks that the firewall rules close. Exceptions ("via the proxy") still allow a name. Untick only if this network must reach internal web servers through the proxy.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Bandwidth</label>
+    </field>
+    <field>
+        <id>network.limit_total</id>
+        <label>Network limit (Mbit/s)</label>
+        <type>text</type>
+        <help>Maximum download speed through the proxy for the whole network. 0 = no limit.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>network.limit_client</id>
+        <label>Per-client limit (Mbit/s)</label>
+        <type>text</type>
+        <help>Maximum download speed through the proxy for each client address of the network (exact for /16 networks and smaller). 0 = no limit.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+</form>

@@ -1,0 +1,41 @@
+<form>
+    <field>
+        <id>schedule.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>A rule whose schedule is disabled is not used at all.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>schedule.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name, e.g. Office_hours or School_time.</help>
+    </field>
+    <field>
+        <id>schedule.days</id>
+        <label>Days</label>
+        <type>select_multiple</type>
+    </field>
+    <field>
+        <id>schedule.start</id>
+        <label>From</label>
+        <type>text</type>
+        <help>HH:MM, firewall time. If "From" is after "To" (e.g. 22:00 to 06:00), the schedule runs over midnight: Friday 22:00 to 06:00 = Friday evening until Saturday 06:00.</help>
+    </field>
+    <field>
+        <id>schedule.end</id>
+        <label>To</label>
+        <type>text</type>
+        <help>HH:MM (24:00 = end of the day).</help>
+    </field>
+    <field>
+        <id>schedule.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+</form>

@@ -1,0 +1,73 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Exception</label>
+    </field>
+    <field>
+        <id>bypass.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>bypass.method</id>
+        <label>Method</label>
+        <type>dropdown</type>
+        <help><![CDATA[<b>Via the proxy</b> (names only, wildcards OK): always allowed through Squid for the selected networks, before every rule, never inspected. Explicit clients keep using the proxy. Transparent HTTPS: tunnelled untouched for the selected networks only. No IP side effect.<br/><b>Direct</b>: the proxy is not used at all. Transparent: the firewall does not redirect these destinations (by IP: host names become a firewall alias, every site sharing those IPs is bypassed too; .domain wildcards are ignored by the firewall). Explicit: DIRECT in the PAC file. Use it for internal servers and networks.]]></help>
+        <grid_view>
+            <width>8em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>bypass.destination</id>
+        <label>Destinations</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>IPv4 addresses, networks (10.20.30.0/24), exact host names (server.example.com) or domains with a leading dot (.example.com). Addresses and networks need the "Direct" method.</help>
+    </field>
+    <field>
+        <id>bypass.domainlists</id>
+        <label>Domain lists</label>
+        <type>select_multiple</type>
+        <help>Reuse domain lists (Objects > Domain lists): their names are added to the destinations above.</help>
+    </field>
+    <field>
+        <id>bypass.networks</id>
+        <label>Networks</label>
+        <type>select_multiple</type>
+        <help>Proxy networks this exception applies to. Empty = all networks of the Networks page.</help>
+    </field>
+    <field>
+        <id>bypass.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Direct access (Direct method only)</label>
+    </field>
+    <field>
+        <id>bypass.allow_direct</id>
+        <label>Allow direct access</label>
+        <type>checkbox</type>
+        <help>Direct method only: also create the firewall rule that lets these networks reach the destinations directly on the ports below, plus outbound NAT on the default gateway interface for non-private destinations.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <width>8em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>bypass.ports</id>
+        <label>Ports</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Direct method only: TCP ports of the direct access rule, e.g. 443 or 8000-8080.</help>
+    </field>
+</form>

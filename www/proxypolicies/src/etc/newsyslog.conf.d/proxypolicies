@@ -1,0 +1,2 @@
+# Proxy Policies (proxypolicies) decision log: daily, 14 files, compressed; SIGUSR1 (30) makes Squid reopen its logs
+/var/log/squid/proxypolicies.log   squid:squid   640   14   *   @T00   ZB   /var/run/squid/squid.pid   30

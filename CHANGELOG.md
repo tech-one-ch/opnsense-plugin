@@ -1,0 +1,29 @@
+# Changelog
+
+[Version française](CHANGELOG.fr.md)
+
+## Proxy Policies (`os-proxypolicies`)
+
+### 0.4.1 (2026-11-27)
+- Security: the firewall's own addresses refused through the proxy now include the addresses the interfaces really
+  have (DHCP / PPPoE IPv4, every IPv6 address), kept in a file refreshed when an address changes (newwanip hook).
+- Security: the "policy" privilege no longer reaches the general, block page and Active Directory settings
+  (`settings/get`, `settings/set`): only the per-item endpoints (networks, rules, objects...).
+
+### 0.4.0 (2026-11-27)
+First version published in this repository. Versions are renumbered: earlier internal builds (numbered 1.x to 4.0)
+were never released.
+- Package `os-proxypolicies` built with the official plugin tooling; depends on os-squid. Removing the package deletes
+  everything the plugin generated (Squid configuration, firewall rules, WPAD DHCP option, PAC entries, aliases, data,
+  keytab); the settings stay in config.xml.
+- No package file is modified at run time: French menu labels and the hidden os-squid menu are written to a generated
+  menu overlay.
+- Catalog: built-in lists "Windows essentials" (connectivity test, certificate revocation, SmartScreen, added as an
+  exception for every network), "Windows Update and Microsoft Edge", "Microsoft 365 sign-in".
+- Tester: in transparent mode, a name on the same address as a "Direct" exception host is reported as direct.
+- Main features (from the internal builds): per-network proxy mode (transparent, explicit, both) and default action,
+  one ordered rule list, client groups, domain lists and downloadable categories, schedules, exceptions (via the proxy
+  or direct), anti-bypass options, Active Directory single sign-on (Kerberos) with rules by group, shared explicit
+  proxy address, WPAD (DHCP option 252 and a small web server), temporary access, live log and open connections,
+  reports, policy tester, export / import, setup wizard, French translation; the plugin drives the os-squid settings
+  it needs and Apply is transactional (Squid checks the configuration before anything changes).

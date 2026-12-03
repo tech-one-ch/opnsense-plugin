@@ -1,0 +1,102 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Rule</label>
+    </field>
+    <field>
+        <id>rule.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.sequence</id>
+        <label>Sequence</label>
+        <type>text</type>
+        <help>Rules are checked from the lowest sequence to the highest. The first matching rule wins; if none matches, the default action of the client's network applies.</help>
+        <grid_view>
+            <width>7em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.action</id>
+        <label>Action</label>
+        <type>dropdown</type>
+        <grid_view>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>rule.mode</id>
+        <label>Applies to</label>
+        <type>dropdown</type>
+        <help>Proxy mode(s) in which this rule is used. Transparent HTTPS is filtered by the name the client announces (SNI): an allowed name is tunnelled untouched, a refused one is closed.</help>
+    </field>
+    <field>
+        <id>rule.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Source</label>
+    </field>
+    <field>
+        <id>rule.networks</id>
+        <label>Source networks</label>
+        <type>select_multiple</type>
+        <help>Networks this rule applies to. Leave networks and client groups empty for every managed network.</help>
+    </field>
+    <field>
+        <id>rule.clients</id>
+        <label>Source client groups</label>
+        <type>select_multiple</type>
+        <help>Client groups (IP addresses / networks) this rule applies to. Combined with the networks above: a client matching any of them matches.</help>
+    </field>
+    <field>
+        <id>rule.groups</id>
+        <label>Active Directory groups</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Optional: the rule only applies to users of at least one of these groups (nested groups count), e.g. Proxy-Internet. Explicit clients of networks set to "Active Directory" only; clients without authentication never match. Empty = any user.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Destination</label>
+    </field>
+    <field>
+        <id>rule.domainlists</id>
+        <label>Destination domain lists</label>
+        <type>select_multiple</type>
+        <help>Destinations this rule applies to.</help>
+    </field>
+    <field>
+        <id>rule.any_destination</id>
+        <label>Any destination</label>
+        <type>checkbox</type>
+        <help>The rule applies to every destination (e.g. allow everything for an admin group, or deny everything for a client). Cannot be combined with domain lists.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>When</label>
+    </field>
+    <field>
+        <id>rule.schedule</id>
+        <label>Schedule</label>
+        <type>dropdown</type>
+        <help>Optional: the rule only applies during this schedule (Objects > Schedules). Outside of it, the next rules are checked.</help>
+    </field>
+</form>

@@ -1,0 +1,5 @@
+# Proxy Policies: stop the WPAD web server (its script is removed with the package). Not on upgrades.
+logger -t os-proxypolicies "pre-deinstall (upgrade: ${PKG_UPGRADE:-no})"
+if [ "${PKG_UPGRADE:-}" != "true" ] && [ -x /usr/local/opnsense/scripts/proxypolicies/wpad.sh ]; then
+	/usr/local/opnsense/scripts/proxypolicies/wpad.sh stop > /dev/null 2>&1 || true
+fi

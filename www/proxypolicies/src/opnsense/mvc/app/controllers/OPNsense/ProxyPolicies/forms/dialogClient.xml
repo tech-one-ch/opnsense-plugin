@@ -1,0 +1,62 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Client group</label>
+    </field>
+    <field>
+        <id>client.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>client.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name of the group, e.g. Linux_servers or Windows_clients.</help>
+    </field>
+    <field>
+        <id>client.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Members</label>
+    </field>
+    <field>
+        <id>client.networks</id>
+        <label>IP addresses / networks</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>One or more IP addresses or networks (CIDR), e.g. 192.168.10.10 or 192.168.10.0/24.</help>
+    </field>
+    <field>
+        <id>client.macs</id>
+        <label>MAC addresses</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Devices identified by their MAC address (works whatever IP they get; only for clients directly connected to a firewall interface).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>client.dhcp_hosts</id>
+        <label>DHCP hosts</label>
+        <type>select_multiple</type>
+        <help>Static hosts of the DHCP server (Services > Dnsmasq > Hosts): their fixed IP address is used, or their MAC address if they have no fixed IP. Press Apply after changing a host there.</help>
+    </field>
+    <field>
+        <id>client.aliases</id>
+        <label>Firewall aliases</label>
+        <type>select_multiple</type>
+        <help>Firewall aliases of type Host or Network: their IP addresses and networks are used (host names inside an alias are ignored). Press Apply after changing an alias.</help>
+    </field>
+</form>

@@ -1,0 +1,22 @@
+<form>
+    <field>
+        <id>proxypolicies.auth.realm</id>
+        <label>Realm</label>
+        <type>text</type>
+        <help>Active Directory domain in capital letters, e.g. EXAMPLE.LOCAL. Then upload the keytab of the service account below, test, and choose "Active Directory" in the networks that must authenticate (explicit proxy only).</help>
+    </field>
+    <field>
+        <id>proxypolicies.auth.kdcs</id>
+        <label>Domain controllers</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Optional: DNS names of the domain controllers. Empty = found automatically through DNS (SRV records of the domain, the firewall must resolve it).</help>
+    </field>
+    <field>
+        <id>proxypolicies.auth.group_ttl</id>
+        <label>Group cache (minutes)</label>
+        <type>text</type>
+        <help>How long a group membership answer is kept before asking Active Directory again (a user added to a group gets access after at most this delay).</help>
+    </field>
+</form>

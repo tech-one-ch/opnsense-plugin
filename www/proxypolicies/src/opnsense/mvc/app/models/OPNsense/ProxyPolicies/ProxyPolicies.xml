@@ -1,0 +1,483 @@
+<model>
+    <mount>//OPNsense/proxypolicies</mount>
+    <version>0.4.1</version>
+    <description>Proxy Policies for Squid: per-network proxy mode, one ordered rule list for transparent and explicit clients</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </enabled>
+            <explicit_port type="PortField">
+                <Default>3128</Default>
+                <Required>Y</Required>
+            </explicit_port>
+            <manage_pac type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </manage_pac>
+            <block_page type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </block_page>
+            <block_title type="TextField">
+                <Mask>/^.{0,120}$/u</Mask>
+                <ValidationMessage>Title: 120 characters maximum.</ValidationMessage>
+            </block_title>
+            <block_message type="TextField">
+                <Mask>/^.{0,2000}$/us</Mask>
+                <ValidationMessage>Message: 2000 characters maximum.</ValidationMessage>
+            </block_message>
+            <block_contact type="TextField">
+                <Mask>/^.{0,300}$/us</Mask>
+                <ValidationMessage>Contact: 300 characters maximum.</ValidationMessage>
+            </block_contact>
+            <ca type="CertificateField">
+                <Type>ca</Type>
+                <BlankDesc>None (transparent HTTPS not redirected)</BlankDesc>
+                <ValidationMessage>Choose a certificate authority from System > Trust.</ValidationMessage>
+            </ca>
+            <show_squid_menu type="BooleanField">
+                <Default>0</Default>
+                <Required>Y</Required>
+            </show_squid_menu>
+            <wpad_port type="PortField">
+                <Default>8008</Default>
+                <Required>Y</Required>
+            </wpad_port>
+            <temp_minutes type="IntegerField">
+                <Default>60</Default>
+                <Required>Y</Required>
+                <MinimumValue>5</MinimumValue>
+                <MaximumValue>10080</MaximumValue>
+                <ValidationMessage>Temporary access: 5 to 10080 minutes.</ValidationMessage>
+            </temp_minutes>
+        </general>
+        <auth>
+            <realm type="TextField">
+                <Mask>/^([A-Z0-9]([A-Z0-9\-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$/</Mask>
+                <ValidationMessage>Realm: the Active Directory domain in capital letters, e.g. EXAMPLE.LOCAL.</ValidationMessage>
+            </realm>
+            <kdcs type="CSVListField">
+                <MaskPerItem>Y</MaskPerItem>
+                <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$/</Mask>
+                <ValidationMessage>Domain controllers: DNS names or IPv4 addresses, separated by commas.</ValidationMessage>
+            </kdcs>
+            <group_ttl type="IntegerField">
+                <Default>5</Default>
+                <Required>Y</Required>
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>1440</MaximumValue>
+                <ValidationMessage>Group cache: 1 to 1440 minutes.</ValidationMessage>
+            </group_ttl>
+        </auth>
+        <networks>
+            <network type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <interface type="InterfaceField">
+                    <Required>Y</Required>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                        <type>/(?s)^((?!group).)*$/</type>
+                    </Filters>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This interface already has a proxy mode.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </interface>
+                <mode type="OptionField">
+                    <Default>explicit</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <transparent>Transparent only</transparent>
+                        <explicit>Explicit only</explicit>
+                        <both>Transparent and explicit</both>
+                    </OptionValues>
+                </mode>
+                <default_action type="OptionField">
+                    <Default>deny</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <deny>Deny</deny>
+                        <allow>Allow</allow>
+                        <learn>Allow and log (learning mode)</learn>
+                    </OptionValues>
+                </default_action>
+                <block_quic type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </block_quic>
+                <block_dot type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </block_dot>
+                <block_doh type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </block_doh>
+                <strict_names type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </strict_names>
+                <block_internal type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </block_internal>
+                <limit_total type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>100000</MaximumValue>
+                    <ValidationMessage>Bandwidth: 0 (no limit) to 100000 Mbit/s.</ValidationMessage>
+                </limit_total>
+                <limit_client type="IntegerField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>0</MinimumValue>
+                    <MaximumValue>100000</MaximumValue>
+                    <ValidationMessage>Bandwidth: 0 (no limit) to 100000 Mbit/s.</ValidationMessage>
+                </limit_client>
+                <auth type="OptionField">
+                    <Default>none</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <none>None (rules by address only)</none>
+                        <kerberos>Active Directory (Kerberos single sign-on)</kerberos>
+                    </OptionValues>
+                </auth>
+                <auth_exempt type="ModelRelationField">
+                    <Model>
+                        <clients>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>clients.client</items>
+                            <display>name</display>
+                        </clients>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </auth_exempt>
+                <explicit_address type="ModelRelationField">
+                    <Model>
+                        <addresses>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>addresses.address</items>
+                            <display>name</display>
+                        </addresses>
+                    </Model>
+                    <BlankDesc>Address of the interface</BlankDesc>
+                </explicit_address>
+                <wpad type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </wpad>
+                <description type="DescriptionField"/>
+            </network>
+        </networks>
+        <bypasses>
+            <bypass type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <method type="OptionField">
+                    <Default>proxy</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <proxy>Via the proxy (by name, always allowed, not inspected)</proxy>
+                        <direct>Direct (by IP, the proxy is not used)</direct>
+                    </OptionValues>
+                </method>
+                <destination type="CSVListField">
+                    <MaskPerItem>Y</MaskPerItem>
+                    <Mask>/^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?|\.?([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)$/</Mask>
+                    <ValidationMessage>Each destination must be an IPv4 address, a network (CIDR), a host name (server.example.com) or a domain with a leading dot (.example.com).</ValidationMessage>
+                </destination>
+                <domainlists type="ModelRelationField">
+                    <Model>
+                        <domainlists>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>domainlists.domainlist</items>
+                            <display>name</display>
+                        </domainlists>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </domainlists>
+                <networks type="ModelRelationField">
+                    <Model>
+                        <networks>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>networks.network</items>
+                            <display>interface</display>
+                        </networks>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </networks>
+                <allow_direct type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </allow_direct>
+                <ports type="CSVListField">
+                    <Default>443</Default>
+                    <Required>Y</Required>
+                    <MaskPerItem>Y</MaskPerItem>
+                    <Mask>/^([1-9][0-9]{0,4})(-[1-9][0-9]{0,4})?$/</Mask>
+                    <ValidationMessage>Ports: numbers or ranges, e.g. 443 or 8000-8080.</ValidationMessage>
+                </ports>
+                <description type="DescriptionField"/>
+            </bypass>
+        </bypasses>
+        <clients>
+            <client type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This name is already used.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <networks type="CSVListField">
+                    <MaskPerItem>Y</MaskPerItem>
+                    <Mask>/^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?$|^[0-9a-fA-F:]+(\/([0-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?$/</Mask>
+                    <ValidationMessage>Each entry must be an IP address or a network in CIDR notation (e.g. 192.168.10.10 or 192.168.10.0/24).</ValidationMessage>
+                </networks>
+                <macs type="CSVListField">
+                    <MaskPerItem>Y</MaskPerItem>
+                    <Mask>/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/</Mask>
+                    <ValidationMessage>Each entry must be a MAC address, e.g. bc:24:11:1f:82:e3.</ValidationMessage>
+                </macs>
+                <dhcp_hosts type="ModelRelationField">
+                    <Model>
+                        <hosts>
+                            <source>OPNsense.Dnsmasq.Dnsmasq</source>
+                            <items>hosts</items>
+                            <display>host,ip</display>
+                            <display_format>%s (%s)</display_format>
+                        </hosts>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </dhcp_hosts>
+                <aliases type="ModelRelationField">
+                    <Model>
+                        <aliases>
+                            <source>OPNsense.Firewall.Alias</source>
+                            <items>aliases.alias</items>
+                            <display>name</display>
+                            <filters>
+                                <type>/^(host|network)$/</type>
+                            </filters>
+                        </aliases>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </aliases>
+                <description type="DescriptionField"/>
+            </client>
+        </clients>
+        <domainlists>
+            <domainlist type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This name is already used.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <domains type="TextField"/>
+                <url type="TextField">
+                    <Mask>/^https?:\/\/[^\s"'&lt;&gt;]{3,1000}$/</Mask>
+                    <ValidationMessage>Enter an http:// or https:// URL.</ValidationMessage>
+                </url>
+                <refresh type="IntegerField">
+                    <Default>24</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>720</MaximumValue>
+                    <ValidationMessage>Refresh: 1 to 720 hours.</ValidationMessage>
+                </refresh>
+                <wildcard type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </wildcard>
+                <description type="DescriptionField"/>
+            </domainlist>
+        </domainlists>
+        <addresses>
+            <address type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This name is already used.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <ip type=".\FirewallAddressField">
+                    <Required>Y</Required>
+                    <ValidationMessage>Choose an IPv4 address of the firewall (interface or virtual IP).</ValidationMessage>
+                </ip>
+                <port type="PortField">
+                    <Default>3128</Default>
+                    <Required>Y</Required>
+                </port>
+                <fqdn type="TextField">
+                    <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/</Mask>
+                    <ValidationMessage>Enter a full DNS name, e.g. proxy.example.local.</ValidationMessage>
+                </fqdn>
+                <description type="DescriptionField"/>
+            </address>
+        </addresses>
+        <schedules>
+            <schedule type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>This name is already used.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                        </check001>
+                    </Constraints>
+                </name>
+                <days type="OptionField">
+                    <Required>Y</Required>
+                    <Multiple>Y</Multiple>
+                    <Default>M,T,W,H,F</Default>
+                    <OptionValues>
+                        <M>Monday</M>
+                        <T>Tuesday</T>
+                        <W>Wednesday</W>
+                        <H>Thursday</H>
+                        <F>Friday</F>
+                        <A>Saturday</A>
+                        <S>Sunday</S>
+                    </OptionValues>
+                </days>
+                <start type="TextField">
+                    <Required>Y</Required>
+                    <Default>08:00</Default>
+                    <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask>
+                    <ValidationMessage>Time as HH:MM, e.g. 08:00.</ValidationMessage>
+                </start>
+                <end type="TextField">
+                    <Required>Y</Required>
+                    <Default>18:00</Default>
+                    <Mask>/^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/</Mask>
+                    <ValidationMessage>Time as HH:MM, e.g. 18:00 (24:00 = end of the day).</ValidationMessage>
+                </end>
+                <description type="DescriptionField"/>
+            </schedule>
+        </schedules>
+        <rules>
+            <rule type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <sequence type="IntegerField">
+                    <Default>100</Default>
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>99999</MaximumValue>
+                    <ValidationMessage>Sequence must be a number between 1 and 99999.</ValidationMessage>
+                </sequence>
+                <action type="OptionField">
+                    <Default>allow</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <allow>Allow</allow>
+                        <deny>Deny</deny>
+                    </OptionValues>
+                </action>
+                <mode type="OptionField">
+                    <Default>both</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <both>Transparent and explicit</both>
+                        <transparent>Transparent only</transparent>
+                        <explicit>Explicit only</explicit>
+                    </OptionValues>
+                </mode>
+                <networks type="ModelRelationField">
+                    <Model>
+                        <networks>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>networks.network</items>
+                            <display>interface</display>
+                        </networks>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </networks>
+                <clients type="ModelRelationField">
+                    <Model>
+                        <clients>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>clients.client</items>
+                            <display>name</display>
+                        </clients>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </clients>
+                <domainlists type="ModelRelationField">
+                    <Model>
+                        <domainlists>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>domainlists.domainlist</items>
+                            <display>name</display>
+                        </domainlists>
+                    </Model>
+                    <Multiple>Y</Multiple>
+                </domainlists>
+                <any_destination type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </any_destination>
+                <schedule type="ModelRelationField">
+                    <Model>
+                        <schedules>
+                            <source>OPNsense.ProxyPolicies.ProxyPolicies</source>
+                            <items>schedules.schedule</items>
+                            <display>name</display>
+                        </schedules>
+                    </Model>
+                </schedule>
+                <groups type="CSVListField">
+                    <MaskPerItem>Y</MaskPerItem>
+                    <Mask>/^[^,"@:\\\/\[\]|&lt;&gt;+=;?*\r\n]{1,64}$/u</Mask>
+                    <ValidationMessage>Active Directory group names (no , " @ : \ / [ ] | &lt; &gt; + = ; ? *), separated by commas.</ValidationMessage>
+                </groups>
+                <description type="DescriptionField"/>
+            </rule>
+        </rules>
+    </items>
+</model>

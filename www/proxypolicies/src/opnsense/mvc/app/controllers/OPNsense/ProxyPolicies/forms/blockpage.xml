@@ -1,0 +1,26 @@
+<form>
+    <field>
+        <id>proxypolicies.general.block_page</id>
+        <label>Custom block page</label>
+        <type>checkbox</type>
+        <help>Page shown when a request is refused (explicit proxy and transparent HTTP). Browsers never show a page for a refused HTTPS site (explicit CONNECT or transparent HTTPS): they show their own connection error.</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.block_title</id>
+        <label>Title</label>
+        <type>text</type>
+        <help>Empty = "Access denied" (in the GUI language of the firewall).</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.block_message</id>
+        <label>Message</label>
+        <type>textbox</type>
+        <help>Empty = a default text. The page also shows the address, the device, the time and a reference to find the decision in the log.</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.block_contact</id>
+        <label>Contact</label>
+        <type>text</type>
+        <help>e.g. "Questions: IT support, phone 1234". Optional.</help>
+    </field>
+</form>

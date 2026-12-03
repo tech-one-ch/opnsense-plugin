@@ -1,0 +1,10 @@
+# Proxy Policies: cron jobs (list downloads, expired temporary access) and the WPAD web server when configured.
+# Squid and the firewall rules are only rewritten by Apply in the GUI (nothing changes before).
+if [ -f /usr/local/sbin/configctl ]; then
+	/usr/local/sbin/configctl cron restart > /dev/null 2>&1 || true
+fi
+# generated menu overlay (French labels, os-squid menu hidden by default): not a package file
+/usr/local/opnsense/scripts/proxypolicies/menu.php > /dev/null 2>&1 || true
+if [ -f /usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf ]; then
+	/usr/local/opnsense/scripts/proxypolicies/wpad.sh restart > /dev/null 2>&1 || true
+fi

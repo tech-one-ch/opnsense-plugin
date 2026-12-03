@@ -1,0 +1,52 @@
+<form>
+    <field>
+        <id>proxypolicies.general.enabled</id>
+        <label>Enable</label>
+        <type>checkbox</type>
+        <help>Generate the Squid configuration, the firewall rules (redirects, explicit port, bypass) and the PAC entries from this page. When disabled nothing is generated.</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.explicit_port</id>
+        <label>Explicit proxy port</label>
+        <type>text</type>
+        <help>Port of the explicit proxy on each network in "Explicit" or "Both" mode that uses the address of its interface (networks using a shared address use the port of that address). Do not select the same interfaces in the Squid "Forward Proxy" page.</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.manage_pac</id>
+        <label>Manage the PAC file</label>
+        <type>checkbox</type>
+        <help>On Apply, (re)write the Proxy Auto-Config entries whose description starts with "proxypolicies": clients of an Explicit/Both network get the explicit proxy, local traffic and "Direct" bypass destinations go DIRECT. Entries you created yourself are not touched.</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Transparent HTTPS</label>
+    </field>
+    <field>
+        <id>proxypolicies.general.ca</id>
+        <label>Certificate authority</label>
+        <type>dropdown</type>
+        <help>Squid needs a certificate authority to intercept transparent HTTPS (port 443). The plugin only reads the name the client announces (SNI) and never decrypts the traffic: the CA does not need to be installed on the clients. Without a CA, transparent HTTPS is not redirected. Use "Create a CA" if you have none; Apply copies it to the Squid settings.</help>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Menu and temporary access</label>
+    </field>
+    <field>
+        <id>proxypolicies.general.show_squid_menu</id>
+        <label>Show the original Squid menu</label>
+        <type>checkbox</type>
+        <help>The plugin drives Squid: the original Services > Squid Web Proxy menu is hidden to avoid conflicting settings (its pages still open from Settings > Squid engine). Tick to show it again (after Apply, reload the page).</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.wpad_port</id>
+        <label>WPAD web server port</label>
+        <type>text</type>
+        <help>Port of the small web server that publishes the PAC file for the networks where "Publish the PAC file (WPAD)" is ticked (DHCP option 252 = http://address:port/wpad.dat). It serves the PAC file only: the web GUI stays closed to the clients.</help>
+    </field>
+    <field>
+        <id>proxypolicies.general.temp_minutes</id>
+        <label>Temporary access: default duration (minutes)</label>
+        <type>text</type>
+        <help>Duration proposed when a temporary access is granted (Temporary access page), 5 to 10080 minutes (7 days). A temporary access works at once, without Apply, and ends by itself.</help>
+    </field>
+</form>

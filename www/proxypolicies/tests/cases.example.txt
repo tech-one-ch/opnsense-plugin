@@ -1,0 +1,7 @@
+# Parity cases: client_var client_ip mode url [ad_user]  (see parity.py). Adapt to your networks and rules.
+# Client A: network in "Transparent and explicit" mode with Active Directory; client B: network in transparent mode.
+CLIENT_A 192.0.2.10    transparent https://deb.debian.org/debian/
+CLIENT_A 192.0.2.10    explicit    http://example.com/
+CLIENT_A 192.0.2.10    explicit    http://example.com/ some-ad-user
+CLIENT_A 192.0.2.10    explicit    http://9.9.9.9/ some-ad-user
+CLIENT_B 198.51.100.10 transparent http://www.example.com/

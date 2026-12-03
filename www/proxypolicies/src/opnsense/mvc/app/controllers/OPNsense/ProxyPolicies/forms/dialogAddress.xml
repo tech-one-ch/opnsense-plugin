@@ -1,0 +1,42 @@
+<form>
+    <field>
+        <id>address.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>A network using a disabled address gets no explicit proxy (its clients are refused, nothing is opened).</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>address.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name, chosen in the networks, e.g. Proxy_AD.</help>
+    </field>
+    <field>
+        <id>address.ip</id>
+        <label>Address</label>
+        <type>dropdown</type>
+        <help>IPv4 address of the firewall the explicit proxy listens on, for every network that selects it. For an address of its own (recommended for a single DNS name), create first a virtual IP (Interfaces > Virtual IPs > Settings, type "IP Alias", interface "Loopback", e.g. 192.168.99.1/32) that no network uses. Clients of other routers need a route to it.</help>
+    </field>
+    <field>
+        <id>address.port</id>
+        <label>Port</label>
+        <type>text</type>
+        <help>TCP port of the explicit proxy on this address (default 3128).</help>
+    </field>
+    <field>
+        <id>address.fqdn</id>
+        <label>DNS name</label>
+        <type>text</type>
+        <help>DNS name of this address (A record in your DNS / Active Directory), e.g. proxy.example.local. Used in the PAC file instead of the address: Kerberos (Active Directory single sign-on) only works when clients use the proxy by its name. Leave empty to use the address.</help>
+    </field>
+    <field>
+        <id>address.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+</form>

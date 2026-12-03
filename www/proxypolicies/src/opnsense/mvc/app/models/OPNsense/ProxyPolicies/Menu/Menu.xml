@@ -1,0 +1,14 @@
+<menu>
+    <Proxy VisibleName="Proxy" cssClass="fa fa-shield fa-fw" order="45">
+        <Dashboard order="10" VisibleName="Dashboard" url="/ui/proxypolicies/"/>
+        <Networks order="20" VisibleName="Networks" url="/ui/proxypolicies/index/networks"/>
+        <Rules order="30" VisibleName="Rules" url="/ui/proxypolicies/index/rules"/>
+        <Objects order="40" VisibleName="Objects" url="/ui/proxypolicies/index/objects"/>
+        <Temporary order="50" VisibleName="Temporary access" url="/ui/proxypolicies/index/temporary"/>
+        <Log order="60" VisibleName="Log" url="/ui/proxypolicies/index/log"/>
+        <Reports order="70" VisibleName="Reports" url="/ui/proxypolicies/index/reports"/>
+        <Settings order="80" VisibleName="Settings" url="/ui/proxypolicies/index/settings"/>
+        <Wizard order="90" VisibleName="Setup wizard" url="/ui/proxypolicies/index/wizard"/>
+    </Proxy>
+    <!-- French labels and the hidden os-squid menu: generated overlay ../ProxyPoliciesMenu/Menu/Menu.xml (OsSquid::menu) -->
+</menu>

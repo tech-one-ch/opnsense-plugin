@@ -1,0 +1,79 @@
+# Proxy Policies: remove what the plugin generated outside of the package, then reload Squid, the firewall and
+# Dnsmasq without it. The settings stay in config.xml (//OPNsense/proxypolicies) for a reinstall, as for every
+# plugin. Not on upgrades (the new version keeps everything).
+logger -t os-proxypolicies "post-deinstall (upgrade: ${PKG_UPGRADE:-no})"
+if [ "${PKG_UPGRADE:-}" != "true" ]; then
+	rm -rf /usr/local/etc/squid/proxypolicies /usr/local/etc/squid/proxypolicies-remote /var/proxypolicies \
+	    /usr/local/opnsense/mvc/app/models/OPNsense/ProxyPoliciesMenu
+	# the Active Directory keytab is a secret: deleted (upload it again after a reinstall)
+	rm -f /usr/local/etc/squid/pre-auth/60-proxypolicies.conf /usr/local/etc/squid/proxypolicies.keytab \
+	    /usr/local/etc/squid/proxypolicies.keytab.new /usr/local/etc/squid/errors/*/ERR_PROXYPOLICIES_BLOCKED \
+	    /usr/local/share/squid-langpack/*/ERR_PROXYPOLICIES_BLOCKED /var/run/proxypolicies*.lock \
+	    /var/run/proxypolicies-wpad.pid /var/lib/php/tmp/mdl_cache_OPNsense_ProxyPolicies_ProxyPolicies.json
+	# entries the plugin wrote in other components (description "proxypolicies auto, ..."): DHCP option 252 (a client
+	# would keep asking a removed WPAD server), PAC entries of os-squid, firewall aliases of "Direct" exceptions
+	/usr/local/bin/php <<'EOT'
+<?php
+require_once 'config.inc';
+use OPNsense\Core\Config;
+
+$tag = 'proxypolicies';
+$ours = function ($node) use ($tag) {
+    return strpos((string)$node->description, $tag) === 0;
+};
+$done = [];
+if (class_exists('\OPNsense\Dnsmasq\Dnsmasq')) {
+    $mdl = new \OPNsense\Dnsmasq\Dnsmasq();
+    $n = 0;
+    foreach ($mdl->dhcp_options->iterateItems() as $uuid => $opt) {
+        if ($ours($opt)) {
+            $mdl->dhcp_options->del($uuid);
+            $n++;
+        }
+    }
+    if ($n) {
+        $mdl->serializeToConfig(false, true);
+        $done[] = 'dnsmasq';
+    }
+}
+if (class_exists('\OPNsense\Proxy\Proxy')) {
+    $mdl = new \OPNsense\Proxy\Proxy();
+    $n = 0;
+    foreach (['rule', 'match', 'proxy'] as $type) {
+        foreach ($mdl->pac->$type->iterateItems() as $uuid => $node) {
+            if ($ours($node)) {
+                $mdl->pac->$type->del($uuid);
+                $n++;
+            }
+        }
+    }
+    if ($n) {
+        $mdl->serializeToConfig(false, true);
+        $done[] = 'proxy';
+    }
+}
+$mdl = new \OPNsense\Firewall\Alias();
+$n = 0;
+foreach ($mdl->aliases->alias->iterateItems() as $uuid => $alias) {
+    if ($ours($alias)) {
+        $mdl->aliases->alias->del($uuid);
+        $n++;
+    }
+}
+if ($n) {
+    $mdl->serializeToConfig(false, true);
+    $done[] = 'alias';
+}
+if (!empty($done)) {
+    Config::getInstance()->save();
+}
+echo implode(' ', $done) . "\n";
+EOT
+	if [ -f /usr/local/sbin/configctl ]; then
+		/usr/local/sbin/configctl cron restart > /dev/null 2>&1 || true
+		/usr/local/sbin/configctl template reload OPNsense/Proxy > /dev/null 2>&1 || true
+		/usr/local/sbin/configctl proxy reload > /dev/null 2>&1 || true
+		/usr/local/sbin/configctl dnsmasq restart > /dev/null 2>&1 || true
+		/usr/local/sbin/configctl filter reload > /dev/null 2>&1 || true
+	fi
+fi

@@ -1,0 +1,66 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Domain list</label>
+    </field>
+    <field>
+        <id>domainlist.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>domainlist.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Short name of the list, e.g. Debian or Windows_Update.</help>
+    </field>
+    <field>
+        <id>domainlist.domains</id>
+        <label>Domains</label>
+        <type>textbox</type>
+        <help>One entry per line (commas also accepted, "#" starts a comment). A leading dot means the domain and all its subdomains: .debian.org matches debian.org and deb.debian.org. Without a dot only that exact host matches (google.com does not match www.google.com).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>domainlist.description</id>
+        <label>Description</label>
+        <type>text</type>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Download (optional)</label>
+    </field>
+    <field>
+        <id>domainlist.url</id>
+        <label>Download from URL</label>
+        <type>text</type>
+        <help>Optional: a ready-made list to download (http/https). Accepted formats: one name per line, hosts file (0.0.0.0 name) or AdBlock (||name^); comments with # or !. Downloaded entries are added to the domains above. Downloaded hourly when due, or with "Download now".</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>domainlist.refresh</id>
+        <label>Refresh every (hours)</label>
+        <type>text</type>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>domainlist.wildcard</id>
+        <label>Downloaded names include subdomains</label>
+        <type>checkbox</type>
+        <help>Most lists (UT1, hosts files) list a domain once for all its subdomains: keep this ticked. Untick only if the list contains exact host names.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+</form>
