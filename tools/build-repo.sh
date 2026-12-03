@@ -1,0 +1,82 @@
+#!/bin/sh
+# Build every plugin of this repository (Linux build, see build-pkg.sh), create the signed package repository and
+# the web site published on GitHub Pages:
+#   public/repo/                 pkg repository (All/*.pkg, meta.conf, packagesite.pkg, data.pkg), signed
+#   public/os-techone-repo.pkg   bootstrap package (repository configuration + key fingerprints), stable name
+#   public/index.html            install instructions
+# Usage: PKG=/path/to/pkg PKG_SIGNING_KEY_FILE=/path/to/key tools/build-repo.sh [output-dir]
+#        UNSIGNED=1 tools/build-repo.sh       test build without signature (never publish it)
+set -eu
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$HERE/public}"
+PKG="${PKG:?PKG: path of the FreeBSD pkg tool (tools/build-pkg-tool.sh)}"
+TRUSTED="$HERE/vendor/techone-repo/src/etc/pkg/fingerprints/TechOne/trusted"
+export PKG
+
+# 1. trust: the signing key must be one of the keys the bootstrap package trusts
+if [ -z "${UNSIGNED:-}" ]; then
+  KEY="${PKG_SIGNING_KEY_FILE:?PKG_SIGNING_KEY_FILE: path of the private signing key (or UNSIGNED=1)}"
+  FP="$(openssl rsa -in "$KEY" -pubout 2> /dev/null | sha256sum | cut -d' ' -f1)"
+  grep -qs "\"$FP\"" "$TRUSTED"/* || {
+    echo "the signing key (fingerprint $FP) is not trusted by vendor/techone-repo: tools/add-key.sh" >&2; exit 1; }
+fi
+for pub in "$HERE"/keys/*.pub; do
+  [ -f "$pub" ] || continue
+  fp="$(sha256sum "$pub" | cut -d' ' -f1)"
+  grep -qs "\"$fp\"" "$TRUSTED"/* || { echo "keys/$(basename "$pub"): no fingerprint in vendor/techone-repo" >&2; exit 1; }
+done
+
+# 2. packages of every plugin (<category>/<plugin>/Makefile)
+rm -rf "$OUT" "$HERE/dist"
+mkdir -p "$OUT/repo/All"
+for mk in "$HERE"/*/*/Makefile; do
+  dir="$(dirname "$mk")"
+  plugin="${dir#"$HERE"/}"
+  [ -d "$dir/src" ] || continue
+  echo ">>> $plugin"
+  "$HERE/build-pkg.sh" "$plugin" > /dev/null
+done
+mv "$HERE"/dist/*.pkg "$OUT/repo/All/"
+rmdir "$HERE/dist"
+
+# 3. repository catalogue, signed (the private key is only read by tools/sign.sh)
+if [ -n "${UNSIGNED:-}" ]; then
+  "$PKG" repo -q "$OUT/repo"
+else
+  "$PKG" repo -q "$OUT/repo" signing_command: "$HERE/tools/sign.sh"
+fi
+
+# 4. bootstrap package under a stable name, web page
+cp "$OUT"/repo/All/os-techone-repo-*.pkg "$OUT/os-techone-repo.pkg"
+touch "$OUT/.nojekyll"
+{
+  cat <<'EOF'
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech-One OPNsense plugins</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2em auto;padding:0 16px;line-height:1.5;color:#222}
+code,pre{background:#f3f3f3;border-radius:4px}pre{padding:10px;overflow-x:auto}td,th{padding:4px 10px 4px 0;text-align:left}</style>
+</head><body>
+<h1>Tech-One OPNsense plugins</h1>
+<p>Signed package repository of <a href="https://github.com/tech-one-ch/opnsense-plugin">tech-one-ch/opnsense-plugin</a>.
+Not an official OPNsense repository.</p>
+<h2>Add the repository (once per firewall)</h2>
+<p>As root on the firewall (console or SSH):</p>
+<pre>pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg</pre>
+<p>Then in <b>System &gt; Firmware &gt; Plugins</b>: check for updates, the plugins below are listed and can be installed
+and updated from there.</p>
+<h2>Packages</h2>
+<table><tr><th>Package</th><th>Version</th><th>Description</th></tr>
+EOF
+  for f in "$OUT"/repo/All/*.pkg; do
+    "$PKG" query -F "$f" '%n\t%v\t%c' | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | \
+      awk -F '\t' '{ printf "<tr><td>%s</td><td>%s</td><td>%s</td></tr>\n", $1, $2, $3 }'
+  done
+  echo '</table>'
+  echo '<h2>Signing keys (SHA-256 fingerprints)</h2><ul>'
+  for t in "$TRUSTED"/*; do
+    [ -f "$t" ] && printf '<li>%s: <code>%s</code></li>\n' "$(basename "$t")" "$(sed -n 's/^fingerprint: "\(.*\)"/\1/p' "$t")"
+  done
+  echo '</ul></body></html>'
+} > "$OUT/index.html"
+ls -l "$OUT" "$OUT/repo/All"

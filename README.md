@@ -6,6 +6,7 @@ Plugins for [OPNsense](https://opnsense.org/) maintained by Tech-One. This is no
 
 | Plugin | Package | Version | Description |
 |---|---|---|---|
+| Repository bootstrap (`vendor/techone-repo`) | `os-techone-repo` | 0.1.0 | Adds the signed Tech-One package repository to a firewall |
 | [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.4.1 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
 
 ## Layout
@@ -17,21 +18,41 @@ one directory per plugin, `<category>/<plugin>/`, with:
 - `README.md`, `GUIDE.md` (and their French versions `*.fr.md`), `dev/`, `tests/`, `tools/`.
 
 ## Install
-For now a plugin is installed from its package file, over SSH on the firewall:
+Add the Tech-One package repository once per firewall, as root (console or SSH):
 ```sh
-pkg add /tmp/os-proxypolicies-0.4.1.pkg
+pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg
 ```
-A signed package repository is planned: once it is added to a firewall, the plugins of this repository will be
-listed in **System > Firmware > Plugins** and installed and updated from there.
+Then in **System > Firmware > Plugins**, check for updates: the plugins of this repository are listed with the
+official ones and are installed and updated from there. The repository is signed: the bootstrap package
+`os-techone-repo` installs its configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) and the fingerprints of the
+signing keys (`/usr/local/etc/pkg/fingerprints/TechOne`), and has a lower priority than the OPNsense repository.
+
+A package file can also be installed directly: `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 
 ## Build a package
+On Linux (plugins made of scripts only, `PLUGIN_NO_ABI`), with `bmake` and the FreeBSD `pkg` tool built for Linux:
 ```sh
-SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies     # -> dist/os-proxypolicies-<version>.pkg
+export PKG="$(tools/build-pkg-tool.sh)"      # builds pkg once (Debian / Ubuntu build dependencies: see the script)
+./build-pkg.sh www/proxypolicies              # -> dist/os-proxypolicies-<version>.pkg
 ```
-`build-pkg.sh` downloads `Mk/`, `Templates/` and `Scripts/` of the opnsense/plugins tag `PLUGINS_TAG` (default 26.7),
-copies them with the plugin to `/tmp` on the build host and runs `make package` there. The build host is an OPNsense
-or FreeBSD machine with `pkg` and `make`, where the plugin's dependencies are installed (os-squid for Proxy Policies).
-Nothing is installed on the build host.
+Or on an OPNsense / FreeBSD host over SSH (needed for plugins with compiled parts):
+```sh
+SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
+```
+`build-pkg.sh` uses `Mk/`, `Templates/` and `Scripts/` of the opnsense/plugins tag `PLUGINS_TAG` (default 26.7).
+
+## CI and publishing
+- **CI** (`.github/workflows/ci.yml`, every push and pull request): `tools/ci-checks.sh` (PHP and Python syntax,
+  self-tests, shellcheck, XML, French translations complete, Markdown links), then a test build of every package
+  (artifact `packages`).
+- **Publishing** (`.github/workflows/pages.yml`, push to `main` that changes a package): builds every package,
+  creates the repository catalogue signed with the secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
+  `tools/sign.sh`: the key is only read by the signing command) and deploys it on GitHub Pages. A client only sees a
+  new version when `PLUGIN_VERSION` changes. Skipped while the GitHub repository is private (Pages needs a public
+  repository on the free plan).
+- **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
+  The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
+  public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.
 
 ## Versions
 Plugins stay in `0.x` while they are not finished products. See [CHANGELOG.md](CHANGELOG.md).

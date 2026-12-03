@@ -19,7 +19,7 @@ original Squid settings) and the error is shown.
 5. Remove: `pkg delete os-proxypolicies`. Everything the plugin generated is removed (Squid configuration, firewall
    rules, WPAD DHCP option, PAC entries, aliases, keytab). The **settings stay** in config.xml: reinstalling + Apply
    brings everything back (only the AD keytab must be uploaded again).
-6. A signed package repository, to install from System > Firmware > Plugins, is planned (not available yet).
+6. Or from the signed Tech-One package repository: once it is added to the firewall (see the repository README), the plugin is installed and updated from System > Firmware > Plugins.
 
 ## 1. Prerequisites (once)
 

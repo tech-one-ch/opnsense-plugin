@@ -6,6 +6,7 @@ Plugins pour [OPNsense](https://opnsense.org/) maintenus par Tech-One. Ce n'est 
 
 | Plugin | Paquet | Version | Description |
 |---|---|---|---|
+| Amorçage du dépôt (`vendor/techone-repo`) | `os-techone-repo` | 0.1.0 | Ajoute le dépôt de paquets signé Tech-One à un firewall |
 | [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.4.1 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
 
 ## Organisation
@@ -17,21 +18,42 @@ un dossier par plugin, `<catégorie>/<plugin>/`, avec :
 - `README.md`, `GUIDE.md` (et leurs versions françaises `*.fr.md`), `dev/`, `tests/`, `tools/`.
 
 ## Installer
-Pour l'instant, un plugin s'installe depuis son fichier de paquet, en SSH sur le firewall :
+Ajouter le dépôt de paquets Tech-One une fois par firewall, en root (console ou SSH) :
 ```sh
-pkg add /tmp/os-proxypolicies-0.4.1.pkg
+pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg
 ```
-Un dépôt de paquets signé est prévu : une fois ajouté à un firewall, les plugins de ce dépôt apparaîtront dans
-**Système > Firmware > Plugins** et s'installeront et se mettront à jour depuis là.
+Puis dans **Système > Firmware > Plugins**, vérifier les mises à jour : les plugins de ce dépôt apparaissent avec
+les officiels, et s'installent et se mettent à jour depuis là. Le dépôt est signé : le paquet d'amorçage
+`os-techone-repo` installe sa configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) et les empreintes des clés de
+signature (`/usr/local/etc/pkg/fingerprints/TechOne`), avec une priorité plus basse que le dépôt OPNsense.
+
+Un fichier de paquet peut aussi s'installer directement : `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 
 ## Construire un paquet
+Sous Linux (plugins faits uniquement de scripts, `PLUGIN_NO_ABI`), avec `bmake` et l'outil `pkg` de FreeBSD compilé pour Linux :
 ```sh
-SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies     # -> dist/os-proxypolicies-<version>.pkg
+export PKG="$(tools/build-pkg-tool.sh)"      # compile pkg une fois (dépendances Debian / Ubuntu : voir le script)
+./build-pkg.sh www/proxypolicies              # -> dist/os-proxypolicies-<version>.pkg
 ```
-`build-pkg.sh` télécharge `Mk/`, `Templates/` et `Scripts/` du tag `PLUGINS_TAG` d'opnsense/plugins (26.7 par défaut),
-les copie avec le plugin dans `/tmp` sur la machine de construction et y lance `make package`. Cette machine est un
-OPNsense ou un FreeBSD avec `pkg` et `make`, où les dépendances du plugin sont installées (os-squid pour Proxy
-Policies). Rien n'y est installé.
+Ou sur une machine OPNsense / FreeBSD en SSH (nécessaire pour les plugins avec des parties compilées) :
+```sh
+SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
+```
+`build-pkg.sh` utilise `Mk/`, `Templates/` et `Scripts/` du tag `PLUGINS_TAG` d'opnsense/plugins (26.7 par défaut).
+
+## CI et publication
+- **CI** (`.github/workflows/ci.yml`, à chaque push et pull request) : `tools/ci-checks.sh` (syntaxe PHP et Python,
+  auto-tests, shellcheck, XML, traductions françaises complètes, liens Markdown), puis une construction de test de
+  tous les paquets (artefact `packages`).
+- **Publication** (`.github/workflows/pages.yml`, push sur `main` qui modifie un paquet) : construit tous les
+  paquets, crée le catalogue du dépôt signé avec le secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
+  `tools/sign.sh` : la clé n'est lue que par la commande de signature) et le déploie sur GitHub Pages. Un client ne
+  voit une nouvelle version que si `PLUGIN_VERSION` change. Ignorée tant que le repo GitHub est privé (Pages demande
+  un repo public avec le plan gratuit).
+- **Clés de signature** : clés publiques dans `keys/`, leurs empreintes dans `vendor/techone-repo`
+  (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
+  changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de
+  `vendor/techone-repo`, publier, puis changer le secret.
 
 ## Versions
 Les plugins restent en `0.x` tant que ce ne sont pas des produits finis. Voir [CHANGELOG.fr.md](CHANGELOG.fr.md).

@@ -1,0 +1,72 @@
+# CD: build every package, sign the repository and publish it on GitHub Pages
+# (https://tech-one-ch.github.io/opnsense-plugin/), on every push to main that changes a package.
+# Needs: the repository secret PKG_SIGNING_KEY (private RSA key, PEM) and Settings > Pages > Source "GitHub Actions".
+# GitHub Pages of a private repository needs a paid plan: the job is skipped while the repository is private.
+name: Publish package repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*/*/Makefile'
+      - '*/*/pkg-descr'
+      - '*/*/src/**'
+      - '*/*/+*'
+      - 'keys/**'
+      - 'tools/**'
+      - 'build-pkg.sh'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bmake libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
+            libbz2-dev libzstd-dev pkgconf m4
+      - name: Cache the FreeBSD pkg tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/freebsd-pkg-2.9.4
+          key: freebsd-pkg-2.9.4-${{ runner.os }}-ubuntu-24.04
+      - name: Build the pkg tool
+        run: echo "PKG=$(tools/build-pkg-tool.sh)" >> "$GITHUB_ENV"
+      - name: Build and sign the repository
+        env:
+          PKG_SIGNING_KEY: ${{ secrets.PKG_SIGNING_KEY }}
+        run: |
+          [ -n "$PKG_SIGNING_KEY" ] || { echo "::error::secret PKG_SIGNING_KEY missing"; exit 1; }
+          umask 077
+          KEYFILE="$RUNNER_TEMP/signing.key"
+          printf '%s\n' "$PKG_SIGNING_KEY" > "$KEYFILE"
+          trap 'rm -f "$KEYFILE"' EXIT
+          PKG_SIGNING_KEY_FILE="$KEYFILE" tools/build-repo.sh public
+          chmod -R a+rX public
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

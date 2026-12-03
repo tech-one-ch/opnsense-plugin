@@ -4,6 +4,7 @@ PLUGIN_COMMENT=		Proxy policies for Squid: per-network proxy mode, one rule list
 PLUGIN_WWW=		https://github.com/tech-one-ch/opnsense-plugin
 PLUGIN_MAINTAINER=	contact@tech-one.ch
 PLUGIN_LICENSE=		AGPLv3
+PLUGIN_NO_ABI=		yes
 PLUGIN_DEPENDS=		os-squid
 
 .include "../../Mk/plugins.mk"

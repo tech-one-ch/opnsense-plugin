@@ -1,0 +1,12 @@
+#!/bin/sh
+# BSD find shim for GNU find: drops -s (sorted output: sorted below), turns "-depth N" into "-mindepth N -maxdepth N"
+args=""; sorted=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -s) sorted=1 ;;
+    -depth) if [ $# -gt 1 ] && echo "$2" | grep -qE '^[0-9]+$'; then args="$args -mindepth $2 -maxdepth $2"; shift; else args="$args -depth"; fi ;;
+    *) args="$args $(printf '%s' "$1" | sed "s/'/'\\\\''/g; s/^/'/; s/\$/'/")" ;;
+  esac
+  shift
+done
+if [ $sorted = 1 ]; then eval "/usr/bin/find $args" | LC_ALL=C sort; else eval "/usr/bin/find $args"; fi

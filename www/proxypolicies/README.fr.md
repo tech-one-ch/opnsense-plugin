@@ -159,7 +159,7 @@ pkg delete os-proxypolicies               # remove
   du menu (libellés traduits, menu os-squid masqué) vont dans une surcouche générée
   `models/OPNsense/ProxyPoliciesMenu/Menu/Menu.xml`.
 - Le paquet n'est pas encore dans un dépôt : Système > Firmware > Plugins l'affiche comme installé depuis un dépôt
-  inconnu et ne peut pas le mettre à jour. Un dépôt de paquets signé est prévu (pas encore disponible).
+  inconnu et ne peut pas le mettre à jour. Installé depuis le dépôt signé Tech-One, il y apparaît et s'y met à jour (voir le README du dépôt).
 
 ## Construire le paquet
 ```sh

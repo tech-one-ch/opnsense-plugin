@@ -4,6 +4,11 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### Unreleased
+- Translation added for the tester message about clients given by MAC address.
+- Packages are ABI-independent (`PLUGIN_NO_ABI`): one package for every OPNsense version.
+- Signed package repository on GitHub Pages, bootstrap package `os-techone-repo`, CI checks and Linux build.
+
 ### 0.4.1 (2026-11-27)
 - Security: the firewall's own addresses refused through the proxy now include the addresses the interfaces really
   have (DHCP / PPPoE IPv4, every IPv6 address), kept in a file refreshed when an address changes (newwanip hook).

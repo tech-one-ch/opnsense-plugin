@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Proxy Policies translations helper (dev tool, not installed).
 
-  tools/i18n.py missing          list English strings without a French translation
+  tools/i18n.py missing          list English strings without a French translation (exit code 1 if any)
   tools/i18n.py add FILE.json    merge {"English": "Français", ...} into L10nFr.php (sorted)
 """
 import glob, json, os, re, sys
@@ -46,8 +46,10 @@ def save(d):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['missing']:
-        for x in sorted(strings() - set(load())):
+        missing = sorted(strings() - set(load()))
+        for x in missing:
             print(json.dumps(x, ensure_ascii=False))
+        sys.exit(1 if missing else 0)
     elif sys.argv[1:2] == ['add']:
         d = load()
         d.update(json.load(open(sys.argv[2])))

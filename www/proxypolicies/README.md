@@ -144,7 +144,7 @@ pkg delete os-proxypolicies               # remove
 - No package file is modified at run time (`pkg check -s os-proxypolicies` stays clean): menu changes (translated
   labels, hidden os-squid menu) go to a generated overlay `models/OPNsense/ProxyPoliciesMenu/Menu/Menu.xml`.
 - The package is not in a repository yet: System > Firmware > Plugins shows it as installed from an unknown
-  repository and cannot update it. A signed package repository is planned (not available yet).
+  repository and cannot update it. Installed from the signed Tech-One repository, it is listed and updated there (see the repository README).
 
 ## Building the package
 ```sh

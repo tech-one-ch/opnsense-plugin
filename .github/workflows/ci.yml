@@ -1,0 +1,46 @@
+# CI: static checks and a test build of every package (unsigned), on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq php-cli shellcheck libxml2-utils
+      - name: Checks
+        run: tools/ci-checks.sh
+
+  build:
+    runs-on: ubuntu-24.04
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bmake libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
+            libbz2-dev libzstd-dev pkgconf m4
+      - name: Cache the FreeBSD pkg tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/freebsd-pkg-2.9.4
+          key: freebsd-pkg-2.9.4-${{ runner.os }}-ubuntu-24.04
+      - name: Build the pkg tool
+        run: echo "PKG=$(tools/build-pkg-tool.sh)" >> "$GITHUB_ENV"
+      - name: Build the packages and the repository (unsigned test build)
+        run: UNSIGNED=1 tools/build-repo.sh public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: public/repo/All/*.pkg
+          retention-days: 14

@@ -4,6 +4,11 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### Non publié
+- Traduction ajoutée pour le message du testeur sur les clients donnés par adresse MAC.
+- Paquets indépendants de la version (`PLUGIN_NO_ABI`) : un seul paquet pour toutes les versions d'OPNsense.
+- Dépôt de paquets signé sur GitHub Pages, paquet d'amorçage `os-techone-repo`, vérifications CI et construction sous Linux.
+
 ### 0.4.1 (2026-11-27)
 - Sécurité : les adresses du pare-feu lui-même refusées via le proxy comprennent maintenant les adresses réelles des
   interfaces (IPv4 en DHCP / PPPoE, toutes les adresses IPv6), dans un fichier mis à jour à chaque changement
