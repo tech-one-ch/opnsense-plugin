@@ -48,8 +48,8 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
 - **Publishing** (`.github/workflows/pages.yml`, push to `main` that changes a package): builds every package,
   creates the repository catalogue signed with the secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
   `tools/sign.sh`: the key is only read by the signing command) and deploys it on GitHub Pages. A client only sees a
-  new version when `PLUGIN_VERSION` changes. Skipped while the GitHub repository is private (Pages needs a public
-  repository on the free plan).
+  new version when `PLUGIN_VERSION` changes. While the GitHub repository is private the repository is built and signed but
+  not deployed (Pages needs a public repository on the free plan).
 - **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
   The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
   public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.

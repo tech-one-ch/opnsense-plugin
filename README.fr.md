@@ -48,8 +48,8 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
 - **Publication** (`.github/workflows/pages.yml`, push sur `main` qui modifie un paquet) : construit tous les
   paquets, crée le catalogue du dépôt signé avec le secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
   `tools/sign.sh` : la clé n'est lue que par la commande de signature) et le déploie sur GitHub Pages. Un client ne
-  voit une nouvelle version que si `PLUGIN_VERSION` change. Ignorée tant que le repo GitHub est privé (Pages demande
-  un repo public avec le plan gratuit).
+  voit une nouvelle version que si `PLUGIN_VERSION` change. Tant que le repo GitHub est privé, le dépôt est construit et signé mais pas
+  déployé (Pages demande un repo public avec le plan gratuit).
 - **Clés de signature** : clés publiques dans `keys/`, leurs empreintes dans `vendor/techone-repo`
   (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
   changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de

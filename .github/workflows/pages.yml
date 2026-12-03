@@ -1,7 +1,8 @@
 # CD: build every package, sign the repository and publish it on GitHub Pages
 # (https://tech-one-ch.github.io/opnsense-plugin/), on every push to main that changes a package.
 # Needs: the repository secret PKG_SIGNING_KEY (private RSA key, PEM) and Settings > Pages > Source "GitHub Actions".
-# GitHub Pages of a private repository needs a paid plan: the job is skipped while the repository is private.
+# GitHub Pages of a private repository needs a paid plan: while the repository is private, the repository is still
+# built and signed (checks the key) but not deployed.
 name: Publish package repository
 
 on:
@@ -27,7 +28,6 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +60,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     permissions:
       pages: write
