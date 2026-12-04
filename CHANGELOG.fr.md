@@ -4,10 +4,12 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
-### Non publié
+### 0.4.2 (2026-12-04)
 - Traduction ajoutée pour le message du testeur sur les clients donnés par adresse MAC.
 - Paquets indépendants de la version (`PLUGIN_NO_ABI`) : un seul paquet pour toutes les versions d'OPNsense.
-- Dépôt de paquets signé sur GitHub Pages, paquet d'amorçage `os-techone-repo`, vérifications CI et construction sous Linux.
+- Dépôt de paquets signé sur GitHub Pages, vérifications CI et construction sous Linux.
+- Installé ou supprimé en ligne de commande, le plugin est inscrit dans (retiré de) la liste des plugins du firmware :
+  plus de « misconfigured » dans Système > Firmware > Plugins.
 
 ### 0.4.1 (2026-11-27)
 - Sécurité : les adresses du pare-feu lui-même refusées via le proxy comprennent maintenant les adresses réelles des
@@ -34,3 +36,12 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
   petit serveur web), accès temporaire, journal en direct et connexions ouvertes, rapports, testeur de politique,
   export / import, assistant de mise en place, traduction française ; le plugin pilote les réglages os-squid dont il a
   besoin et l'Apply est transactionnel (Squid vérifie la configuration avant tout changement).
+
+## Amorçage du dépôt (`techone-repo`)
+
+### 0.2.0 (2026-12-04)
+- Renommé depuis `os-techone-repo` : ce n'est plus un plugin, il apparaît dans Packages (sans bouton de suppression).
+- Adresse du dépôt `https://opnsense-pkg.tech-one.ch/repo` (l'ancienne adresse GitHub Pages y redirige).
+
+### 0.1.0 (2026-12-03)
+- Première version : configuration du dépôt signé Tech-One et empreinte de la clé de signature 2026.

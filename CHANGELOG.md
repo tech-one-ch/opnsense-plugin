@@ -4,10 +4,12 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
-### Unreleased
+### 0.4.2 (2026-12-04)
 - Translation added for the tester message about clients given by MAC address.
 - Packages are ABI-independent (`PLUGIN_NO_ABI`): one package for every OPNsense version.
-- Signed package repository on GitHub Pages, bootstrap package `os-techone-repo`, CI checks and Linux build.
+- Signed package repository on GitHub Pages, CI checks and Linux build.
+- Installed or removed from the command line, the plugin is registered in (removed from) the firmware plugin list:
+  no more "misconfigured" in System > Firmware > Plugins.
 
 ### 0.4.1 (2026-11-27)
 - Security: the firewall's own addresses refused through the proxy now include the addresses the interfaces really
@@ -32,3 +34,12 @@ were never released.
   proxy address, WPAD (DHCP option 252 and a small web server), temporary access, live log and open connections,
   reports, policy tester, export / import, setup wizard, French translation; the plugin drives the os-squid settings
   it needs and Apply is transactional (Squid checks the configuration before anything changes).
+
+## Repository bootstrap (`techone-repo`)
+
+### 0.2.0 (2026-12-04)
+- Renamed from `os-techone-repo`: not a plugin any more, listed under Packages (no remove button).
+- Repository address `https://opnsense-pkg.tech-one.ch/repo` (the former GitHub Pages address redirects to it).
+
+### 0.1.0 (2026-12-03)
+- First version: configuration of the signed Tech-One repository and fingerprint of the 2026 signing key.

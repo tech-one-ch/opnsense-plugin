@@ -1,8 +1,12 @@
 Adds the signed package repository of the Tech-One OPNsense plugins
-(https://tech-one-ch.github.io/opnsense-plugin/). Once installed, the plugins
+(https://opnsense-pkg.tech-one.ch/). Once installed, the plugins
 of this repository are listed in System > Firmware > Plugins and installed and
 updated from there, like the official ones.
 
 The repository is checked with the fingerprints of its signing keys
 (/usr/local/etc/pkg/fingerprints/TechOne). Its priority is lower than the
 OPNsense repository: a package that exists in both comes from OPNsense.
+
+It is not a plugin (no "os-" prefix): System > Firmware lists it under
+Packages, where it cannot be removed by mistake. To remove the repository:
+pkg delete techone-repo

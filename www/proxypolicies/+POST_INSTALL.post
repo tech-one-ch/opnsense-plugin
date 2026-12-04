@@ -8,3 +8,8 @@ fi
 if [ -f /usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf ]; then
 	/usr/local/opnsense/scripts/proxypolicies/wpad.sh restart > /dev/null 2>&1 || true
 fi
+# firmware plugin list (System > Firmware > Plugins): an install from the GUI registers the plugin, an install from
+# the command line (pkg add / pkg install) does not and the plugin is shown as "misconfigured"
+if [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
+	/usr/local/opnsense/scripts/firmware/register.php install os-proxypolicies > /dev/null 2>&1 || true
+fi

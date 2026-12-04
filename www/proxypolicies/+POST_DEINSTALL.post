@@ -69,6 +69,9 @@ if (!empty($done)) {
 }
 echo implode(' ', $done) . "\n";
 EOT
+	if [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
+		/usr/local/opnsense/scripts/firmware/register.php remove os-proxypolicies > /dev/null 2>&1 || true
+	fi
 	if [ -f /usr/local/sbin/configctl ]; then
 		/usr/local/sbin/configctl cron restart > /dev/null 2>&1 || true
 		/usr/local/sbin/configctl template reload OPNsense/Proxy > /dev/null 2>&1 || true

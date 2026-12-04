@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/proxypolicies</mount>
-    <version>0.4.1</version>
+    <version>0.4.2</version>
     <description>Proxy Policies for Squid: per-network proxy mode, one ordered rule list for transparent and explicit clients</description>
     <items>
         <general>
