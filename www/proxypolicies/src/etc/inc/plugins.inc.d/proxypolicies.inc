@@ -77,14 +77,14 @@ function proxypolicies_configure()
 function proxypolicies_newwanip($verbose = false)
 {
     if (class_exists('\OPNsense\ProxyPolicies\Generator') && \OPNsense\ProxyPolicies\Generator::refreshSelfFile()) {
-        mwexec('/usr/local/sbin/configctl proxy reload');
+        mwexecf('/usr/local/sbin/configctl proxy reload');
     }
 }
 
 function proxypolicies_configure_do($verbose = false)
 {
     if (is_file('/usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf')) {
-        mwexec('/usr/local/opnsense/scripts/proxypolicies/wpad.sh start');
+        mwexecf('/usr/local/opnsense/scripts/proxypolicies/wpad.sh start');
     }
 }
 

@@ -9,6 +9,9 @@
   Appliquer (le changement quotidien du mot de passe de l'ordinateur) supprimait la configuration du serveur WPAD,
   rangée dans le même dossier : le serveur continuait de tourner jusqu'au redémarrage suivant, puis ne démarrait plus.
   Le générateur ne touche plus à ce fichier.
+- Correction pour OPNsense 26.7.10, qui a supprimé l'ancienne fonction `mwexec()` : le hook de démarrage (lancement
+  du serveur WPAD) et celui du changement d'adresse (rechargement de Squid) échouaient avec « Call to undefined
+  function mwexec() ». Ils utilisent maintenant `mwexecf()`.
 
 ### 0.5.0 (2026-12-04)
 - **Joindre le domaine Active Directory** comme compte ordinateur (Réglages > Active Directory) : le firewall crée son

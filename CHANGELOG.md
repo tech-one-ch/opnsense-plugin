@@ -8,6 +8,9 @@
 - Fix: the WPAD web server no longer stops after a reboot. Generating the configuration outside Apply (the daily
   computer password change) deleted the WPAD server configuration, kept in the same directory: the running server
   kept working until the next reboot, then could not start. The generator now leaves that file alone.
+- Fix for OPNsense 26.7.10, which removed the legacy `mwexec()` function: the boot hook (start of the WPAD web
+  server) and the address change hook (reload of Squid) failed with "Call to undefined function mwexec()". They
+  use `mwexecf()` now.
 
 ### 0.5.0 (2026-12-04)
 - **Join the Active Directory domain** as a computer account (Settings > Active Directory): the firewall creates its
