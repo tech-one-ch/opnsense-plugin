@@ -62,7 +62,12 @@ code,pre{background:#f3f3f3;border-radius:4px}pre{padding:10px;overflow-x:auto}t
 Not an official OPNsense repository.</p>
 <h2>Add the repository (once per firewall)</h2>
 <p>As root on the firewall (console or SSH):</p>
-<pre>pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg</pre>
+<pre>pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg && pkg update -f -r TechOne && pkg install -fy -r TechOne techone-repo</pre>
+<p>1. <code>pkg add</code> installs the bootstrap package (repository configuration and signing key fingerprints),
+downloaded over HTTPS without a signature check. 2. <code>pkg update -f -r TechOne</code> downloads the repository
+catalogue and checks its signature: an error here means the repository cannot be used. 3. <code>pkg install -fy -r
+TechOne techone-repo</code> installs the same package again from the signed repository (verified, and shown as coming
+from TechOne instead of "unknown-repository"). The third command is optional.</p>
 <p>To remove the repository later: <code>pkg delete techone-repo</code> (it is listed under Packages, not Plugins).</p>
 <p>Then in <b>System &gt; Firmware &gt; Plugins</b>: check for updates, the plugins below are listed and can be installed
 and updated from there.</p>

@@ -20,8 +20,21 @@ un dossier par plugin, `<catégorie>/<plugin>/`, avec :
 ## Installer
 Ajouter le dépôt de paquets Tech-One une fois par firewall, en root (console ou SSH) :
 ```sh
-pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg
+pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg && pkg update -f -r TechOne && pkg install -fy -r TechOne techone-repo
 ```
+Les trois commandes, lancées l'une après l'autre (`&&` : chacune seulement si la précédente a réussi) :
+1. `pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg` télécharge et installe le paquet d'amorçage, qui
+   ajoute le dépôt et les empreintes de ses clés de signature. Ce premier téléchargement n'est protégé que par le
+   HTTPS : un fichier de paquet installé avec `pkg add` n'est pas vérifié par la signature d'un dépôt.
+2. `pkg update -f -r TechOne` télécharge le catalogue du nouveau dépôt et vérifie sa signature avec ces empreintes.
+   Une erreur ici veut dire que le dépôt n'est pas utilisable (réseau, proxy, clé) : la corriger avant de continuer.
+3. `pkg install -fy -r TechOne techone-repo` réinstalle le même paquet d'amorçage, cette fois depuis le dépôt signé.
+   Rien ne change sur le firewall, sauf que le paquet est maintenant vérifié et rattaché au dépôt `TechOne`
+   (Système > Firmware affiche « unknown-repository » pour un paquet installé avec `pkg add`).
+
+La troisième commande est facultative : les mises à jour de `techone-repo` fonctionnent sans elle. Sans la deuxième,
+un problème de dépôt n'apparaît que plus tard, dans Système > Firmware.
+
 Puis dans **Système > Firmware > Plugins**, vérifier les mises à jour : les plugins de ce dépôt apparaissent avec
 les officiels, et s'installent et se mettent à jour depuis là. Le dépôt est signé : le paquet d'amorçage
 `techone-repo` installe sa configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) et les empreintes des clés de
