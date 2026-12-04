@@ -6,7 +6,7 @@ Plugins for [OPNsense](https://opnsense.org/) maintained by Tech-One. This is no
 
 | Plugin | Package | Version | Description |
 |---|---|---|---|
-| Repository bootstrap (`vendor/techone-repo`) | `techone-repo` | 0.2.1 | Adds the signed Tech-One package repository to a firewall |
+| Repository bootstrap (`vendor/techone-repo`) | `techone-repo` | 0.2.2 | Adds the signed Tech-One package repository to a firewall |
 | [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.6.0 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
 
 ## Layout

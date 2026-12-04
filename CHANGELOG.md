@@ -4,7 +4,7 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
-### 0.6.0 (2026-12-04)
+### 0.6.0 (2026-12-05)
 Robustness and hardening release (second part of the code audit). No new setting.
 - Hooks: every hook of the plugin (firewall rules, boot, address change) catches its own errors and logs them. A
   problem in the plugin, or a core function changed by an OPNsense update, can no longer stop a filter reload or
@@ -98,6 +98,10 @@ were never released.
   it needs and Apply is transactional (Squid checks the configuration before anything changes).
 
 ## Repository bootstrap (`techone-repo`)
+
+### 0.2.2 (2026-12-05)
+- Second signing key trusted (`tech-one-pkg2`, kept offline): the repository can still be signed, and the first
+  key revoked, if the key used by the publication is lost or stolen.
 
 ### 0.2.1 (2026-12-04)
 - No firmware version file any more: a resync of the firmware plugin list (for example during an OPNsense update)

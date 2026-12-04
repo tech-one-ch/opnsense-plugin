@@ -4,7 +4,7 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
-### 0.6.0 (2026-12-04)
+### 0.6.0 (2026-12-05)
 Version de robustesse et de durcissement (deuxième partie de l'audit du code). Aucun nouveau réglage.
 - Crochets : chaque crochet du plugin (règles du pare-feu, démarrage, changement d'adresse) intercepte ses propres
   erreurs et les journalise. Un problème dans le plugin, ou une fonction du cœur modifiée par une mise à jour
@@ -110,6 +110,10 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
   besoin et l'Apply est transactionnel (Squid vérifie la configuration avant tout changement).
 
 ## Amorçage du dépôt (`techone-repo`)
+
+### 0.2.2 (2026-12-05)
+- Deuxième clé de signature de confiance (`tech-one-pkg2`, gardée hors ligne) : le dépôt peut encore être signé, et
+  la première clé révoquée, si la clé utilisée par la publication est perdue ou volée.
 
 ### 0.2.1 (2026-12-04)
 - Plus de fichier de version du firmware : une resynchronisation de la liste des plugins (par exemple pendant une mise
