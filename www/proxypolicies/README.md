@@ -6,7 +6,7 @@ Proxy Policies is an OPNsense plugin that drives the Squid web proxy (`os-squid`
 mode per network (transparent and/or explicit), one ordered rule list for both modes, Active Directory single
 sign-on, WPAD/PAC publication, temporary access, logs and reports.
 
-- Package `os-proxypolicies`, version **0.4.0**: a work in progress, not a finished product. Expect changes in the
+- Package `os-proxypolicies` (versions: see the [changelog](../../CHANGELOG.md)): a work in progress, not a finished product. Expect changes in the
   model and the pages before 1.0.
 - HTTPS is never decrypted: decisions on HTTPS use the announced name (SNI for intercepted traffic, the `CONNECT`
   host for the explicit proxy).
@@ -19,7 +19,7 @@ sign-on, WPAD/PAC publication, temporary access, logs and reports.
 - For Active Directory: an account allowed to add a computer to the domain (join, recommended) or a Kerberos service keytab for `HTTP/<proxy DNS name>`, and clients that reach the proxy by that name.
 
 ## Configuration model
-Stored in `config.xml` under `//OPNsense/proxypolicies` (model version 0.4.0), so it is part of the OPNsense backups.
+Stored in `config.xml` under `//OPNsense/proxypolicies` (model version: see `ProxyPolicies.xml`), so it is part of the OPNsense backups.
 The Active Directory keytab is **not** in the model (not in backups, not in export/import).
 
 | Node | Content |
@@ -136,7 +136,7 @@ manager on `127.0.0.1:3127`. Reports (24 h / 7 d / 30 d) aggregate the current a
 
 ## Install, update, remove (package)
 ```sh
-pkg add /tmp/os-proxypolicies-0.4.0.pkg   # install or update, then press Apply in the GUI
+pkg add /tmp/os-proxypolicies-<version>.pkg   # install or update, then press Apply in the GUI
 pkg delete os-proxypolicies               # remove
 ```
 - Standard plugin scripts (`plugins.mk`): restart configd, run the model migrations, flush the GUI caches.
@@ -156,7 +156,7 @@ pkg delete os-proxypolicies               # remove
 
 ## Building the package
 ```sh
-SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies   # -> dist/os-proxypolicies-0.4.0.pkg
+SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies   # -> dist/os-proxypolicies-<version>.pkg
 ```
 The plugin follows the `opnsense/plugins` layout (`Makefile` with `PLUGIN_*`, `pkg-descr`, `src/`, `+*` scripts).
 `build-pkg.sh` downloads `Mk/`, `Templates/` and `Scripts/` of the `opnsense/plugins` tag `PLUGINS_TAG` (default 26.7)

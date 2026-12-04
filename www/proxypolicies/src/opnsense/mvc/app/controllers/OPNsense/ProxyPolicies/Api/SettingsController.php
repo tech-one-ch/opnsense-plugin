@@ -50,12 +50,36 @@ class SettingsController extends ApiMutableModelControllerBase
     /* whole model (General tab): translated option lists and validation messages */
     public function getAction()
     {
+        if (!$this->fullPrivilege()) {
+            return $this->forbidden();
+        }
         return L10n::api(parent::getAction());
     }
 
     public function setAction()
     {
+        if (!$this->fullPrivilege()) {
+            return $this->forbidden();
+        }
         return L10n::api(parent::setAction());
+    }
+
+    /**
+     * The whole model (general settings, block page, Active Directory) needs the full privilege. Checked here as
+     * well as in the ACL: the router reads several spellings of an action name (get_, _get) as the same action,
+     * and the "policy" privilege must never reach these two through a pattern meant for the per-item endpoints.
+     */
+    private function fullPrivilege()
+    {
+        $acl = new \OPNsense\Core\ACL();
+        return $acl->isPageAccessible((string)$this->logged_in_user, '/api/proxypolicies/settings/set')
+            && $acl->isPageAccessible((string)$this->logged_in_user, '/api/proxypolicies/settings/get');
+    }
+
+    private function forbidden()
+    {
+        $this->response->setStatusCode(403, 'Forbidden');
+        return ['status' => 'failed', 'message' => L10n::t('These settings need the "Proxy: all pages" privilege.')];
     }
 
     /* networks (interface + proxy mode) */
