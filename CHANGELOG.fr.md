@@ -4,6 +4,11 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.2 (2026-12-04)
+- Correction pour OPNsense 26.7.10, qui a supprimé l'ancienne fonction `mwexec()` : le hook de démarrage (lancement
+  du serveur WPAD) et celui du changement d'adresse (rechargement de Squid) échouaient avec « Call to undefined
+  function mwexec() ». Ils utilisent maintenant `mwexecf()`.
+
 ### 0.5.1 (2026-12-04)
 - Correction : le serveur web WPAD ne s'arrête plus après un redémarrage. Une génération de la configuration hors
   Appliquer (le changement quotidien du mot de passe de l'ordinateur) supprimait la configuration du serveur WPAD,
