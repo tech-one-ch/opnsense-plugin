@@ -205,12 +205,12 @@ function preflight(array $env, array $s)
     foreach ($s['names'] as $name) {
         foreach (ldap_accounts($env, $s, '(servicePrincipalName=HTTP/' . $name . ')') as $owner) {
             if (strcasecmp($owner, $s['computer'] . '$') != 0) {
-                $conflicts[] = "HTTP/{$name} -> {$owner}";
+                $conflicts[] = "setspn -D HTTP/{$name} {$owner}";
             }
         }
     }
     if (!empty($conflicts)) {
-        step(false, L10n::t('These service names already belong to another account in Active Directory (a service name can only belong to one account). Remove them from that account first, on a domain controller: setspn -D HTTP/<name> <account>.'),
+        step(false, L10n::t('These service names already belong to another account in Active Directory (a service name can only belong to one account). Remove them from that account first: run the command below on a domain controller (PowerShell or command prompt, as a domain administrator), then join again.'),
             implode("\n", $conflicts));
         finish(false);
     }
