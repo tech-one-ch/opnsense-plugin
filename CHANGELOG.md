@@ -7,7 +7,10 @@
 ### 0.5.3 (2026-12-04)
 - Security: the "policy" privilege could reach the general, block page and Active Directory settings by calling
   `settings/get_` or `settings/set_` (the fix of 0.4.1 was incomplete). The privilege now lists each per-item
-  endpoint, and the two whole-model endpoints check the full privilege themselves.
+  endpoint, and the two whole-model endpoints check the full privilege themselves. The same two endpoints were
+  also reachable through the wizard and categories controllers (`wizard/get`, `categories/set`...): every
+  controller bound to the model now shares that check, and the privilege only lists `wizard/apply`,
+  `categories/list` and `categories/add`.
 - Fix: the daily computer password change no longer generates the Squid configuration (it applied saved settings
   that were never applied, without the firewall rules). It only reloads Squid for the new keytab, and tries again
   on the next daily check when that reload fails.

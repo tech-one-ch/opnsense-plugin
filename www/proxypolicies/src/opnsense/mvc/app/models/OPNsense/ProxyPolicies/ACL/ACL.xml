@@ -63,8 +63,9 @@
             <pattern>api/proxypolicies/settings/del_rule*</pattern>
             <pattern>api/proxypolicies/settings/toggle_rule*</pattern>
             <pattern>api/proxypolicies/settings/add_to_list*</pattern>
-            <pattern>api/proxypolicies/categories/*</pattern>
-            <pattern>api/proxypolicies/wizard/*</pattern>
+            <pattern>api/proxypolicies/categories/list</pattern>
+            <pattern>api/proxypolicies/categories/add</pattern>
+            <pattern>api/proxypolicies/wizard/apply</pattern>
             <pattern>api/proxypolicies/service/reconfigure</pattern>
             <pattern>api/proxypolicies/service/status</pattern>
             <pattern>api/proxypolicies/service/stats</pattern>

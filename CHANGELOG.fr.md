@@ -8,7 +8,9 @@
 - Sécurité : le privilège « policy » pouvait atteindre les réglages généraux, la page de blocage et Active Directory
   en appelant `settings/get_` ou `settings/set_` (la correction de la 0.4.1 était incomplète). Le privilège liste
   maintenant chaque point d'accès par élément, et les deux points d'accès du modèle entier vérifient eux-mêmes le
-  privilège complet.
+  privilège complet. Ces deux points d'accès étaient aussi atteignables par les contrôleurs de l'assistant et des
+  catégories (`wizard/get`, `categories/set`…) : tous les contrôleurs liés au modèle partagent maintenant cette
+  vérification, et le privilège ne liste plus que `wizard/apply`, `categories/list` et `categories/add`.
 - Correction : le changement quotidien du mot de passe de l'ordinateur ne génère plus la configuration Squid (il
   appliquait des réglages enregistrés mais jamais appliqués, sans les règles du pare-feu). Il recharge seulement
   Squid pour le nouveau keytab, et réessaie au contrôle quotidien suivant si ce rechargement échoue.

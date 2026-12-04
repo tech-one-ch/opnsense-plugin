@@ -2,7 +2,6 @@
 
 namespace OPNsense\ProxyPolicies\Api;
 
-use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\ProxyPolicies\Categories;
 use OPNsense\ProxyPolicies\L10n;
 use OPNsense\ProxyPolicies\ProxyPolicies;
@@ -10,10 +9,8 @@ use OPNsense\ProxyPolicies\ProxyPolicies;
 /**
  * Catalog of public domain lists (categories): list, and add one as a downloaded domain list.
  */
-class CategoriesController extends ApiMutableModelControllerBase
+class CategoriesController extends ModelControllerBase
 {
-    protected static $internalModelName = 'proxypolicies';
-    protected static $internalModelClass = '\OPNsense\ProxyPolicies\ProxyPolicies';
 
     /**
      * GET categories/list: {rows: [{id, name, description, url, size, kind, installed}]} (size = approximate entries; kind

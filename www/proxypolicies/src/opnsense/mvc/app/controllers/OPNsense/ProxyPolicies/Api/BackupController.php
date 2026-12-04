@@ -2,7 +2,6 @@
 
 namespace OPNsense\ProxyPolicies\Api;
 
-use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\ProxyPolicies\L10n;
 use OPNsense\ProxyPolicies\ProxyPolicies;
@@ -11,10 +10,8 @@ use OPNsense\ProxyPolicies\ProxyPolicies;
  * Export / import of the plugin settings (config.xml //OPNsense/proxypolicies) as JSON. The Active Directory keytab is not
  * part of the model: it is never exported, and an import never touches it (upload it again on another firewall).
  */
-class BackupController extends ApiMutableModelControllerBase
+class BackupController extends ModelControllerBase
 {
-    protected static $internalModelName = 'proxypolicies';
-    protected static $internalModelClass = '\OPNsense\ProxyPolicies\ProxyPolicies';
 
     const MAX_IMPORT = 8388608;
     const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
