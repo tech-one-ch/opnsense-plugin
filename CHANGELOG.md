@@ -4,6 +4,11 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.1 (2026-12-04)
+- Fix: the WPAD web server no longer stops after a reboot. Generating the configuration outside Apply (the daily
+  computer password change) deleted the WPAD server configuration, kept in the same directory: the running server
+  kept working until the next reboot, then could not start. The generator now leaves that file alone.
+
 ### 0.5.0 (2026-12-04)
 - **Join the Active Directory domain** as a computer account (Settings > Active Directory): the firewall creates its
   computer account and its keytab with `msktutil` (new dependency), using an account allowed to add computers whose
@@ -47,6 +52,11 @@ were never released.
   it needs and Apply is transactional (Squid checks the configuration before anything changes).
 
 ## Repository bootstrap (`techone-repo`)
+
+### 0.2.1 (2026-12-04)
+- No firmware version file any more: a resync of the firmware plugin list (for example during an OPNsense update)
+  registered the package as a plugin, shown in System > Firmware > Plugins as "techone-repo (missing)" with an
+  install button. Installing 0.2.1 takes it out of the plugin list.
 
 ### 0.2.0 (2026-12-04)
 - Renamed from `os-techone-repo`: not a plugin any more, listed under Packages (no remove button).

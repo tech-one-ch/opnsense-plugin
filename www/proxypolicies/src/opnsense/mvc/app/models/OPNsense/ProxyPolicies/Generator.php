@@ -1919,6 +1919,18 @@ class Generator
         rename("{$file}.new", $file);
     }
 
+    /**
+     * Files of LIST_DIR written by the generator. The directory also holds files it does not own (the WPAD web
+     * server configuration, written by Wpad::writeServer): never compare or delete those here.
+     */
+    private static function ownFiles()
+    {
+        $foreign = [basename(Wpad::CONF)];
+        return array_values(array_filter(glob(self::LIST_DIR . '/*') ?: [], function ($f) use ($foreign) {
+            return !in_array(basename($f), $foreign, true);
+        }));
+    }
+
     private static function copyTree($from_conf, $from_dir, $to_conf, $to_dir)
     {
         @mkdir($to_dir, 0755, true);
@@ -1964,7 +1976,7 @@ class Generator
 
         $old_conf = is_file(self::CONF) ? file_get_contents(self::CONF) : null;
         $old_files = [];
-        foreach (glob(self::LIST_DIR . '/*') ?: [] as $f) {
+        foreach (self::ownFiles() as $f) {
             $old_files[basename($f)] = file_get_contents($f);
         }
         ksort($old_files);
@@ -1992,7 +2004,7 @@ class Generator
             }
         }
 
-        foreach (glob(self::LIST_DIR . '/*') ?: [] as $f) {
+        foreach (self::ownFiles() as $f) {
             if (!isset($new_files[basename($f)])) {
                 @unlink($f);
             }
