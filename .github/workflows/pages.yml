@@ -57,6 +57,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: public/repo/All/*.pkg
+          retention-days: 7
 
   deploy:
     needs: build
@@ -71,3 +76,33 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # one GitHub release per new package version (tag <plugin>-v<version>), once the repository is online
+  release:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bmake libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
+            libbz2-dev libzstd-dev pkgconf m4
+      - name: Cache the FreeBSD pkg tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/freebsd-pkg-2.9.4
+          key: freebsd-pkg-2.9.4-${{ runner.os }}-ubuntu-24.04
+      - name: Build the pkg tool
+        run: echo "PKG=$(tools/build-pkg-tool.sh)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - name: Create the missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/release.sh packages "$GITHUB_SHA"
+
