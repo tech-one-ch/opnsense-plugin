@@ -109,7 +109,7 @@ class ServiceController extends ApiControllerBase
         @chmod(dirname(ProxyPolicies::APPLIED), 0755);
         Generator::writeFile(ProxyPolicies::APPLIED, json_encode([
             'version' => (string)$mdl->getVersion(), 'time' => time(), 'pf' => $mdl->pfPlan(),
-            'hash' => self::stateHash($mdl, $gen),
+            'hash' => self::stateHash($mdl, $gen), 'keytab' => $gen['files']['keytab.stamp'] ?? '',
         ]));
 
         $squid_running = is_file('/var/run/squid/squid.pid');
@@ -145,6 +145,9 @@ class ServiceController extends ApiControllerBase
     private static function stateHash(ProxyPolicies $mdl, array $gen)
     {
         $files = $gen['files'];
+        // the keytab stamp is compared on its own (applied.json "keytab"): a password change by the daily job is
+        // applied and reloaded by the job itself and must not show as a pending change
+        unset($files['keytab.stamp']);
         ksort($files);
         $msgs = [];
         return sha1(json_encode([
@@ -350,7 +353,8 @@ class ServiceController extends ApiControllerBase
                 'bypasses' => $count($mdl->bypasses->bypass),
             ],
             // never applied with this version, or anything Apply produces differs from the last Apply
-            'pending' => $applied === null || ($applied['hash'] ?? '') !== self::stateHash($mdl, $gen),
+            'pending' => $applied === null || ($applied['hash'] ?? '') !== self::stateHash($mdl, $gen)
+                || ($applied['keytab'] ?? '') !== ($gen['files']['keytab.stamp'] ?? ''),
             'applied' => $applied !== null ? date('Y-m-d H:i', (int)$applied['time']) : '',
             'warnings' => array_merge(array_map([L10n::class, 't'], $gen['warnings']), array_map(function ($e) {
                 return sprintf(L10n::t('Alias entry ignored (only IP addresses and networks can be used): %s'), $e);

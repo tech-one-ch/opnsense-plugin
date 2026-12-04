@@ -1057,6 +1057,11 @@ class Generator
                 $this->add("http_access deny proxypolicies_explicit sacl_auth_src{$excond} {$t}");
             } else {
                 $this->files['krb5.conf'] = self::krb5Conf($ad);
+                // the Kerberos helpers keep the keytab in memory: a new keytab (join, upload, password change) must
+                // count as a change, so that Apply reloads Squid. Date and size only, never the content.
+                clearstatcache(true, self::KEYTAB);
+                $this->files['keytab.stamp'] = is_file(self::KEYTAB)
+                    ? filemtime(self::KEYTAB) . ' ' . filesize(self::KEYTAB) . "\n" : "none\n";
                 $env = '/usr/bin/env KRB5_CONFIG=' . self::KRB5_CONF . ' KRB5_KTNAME=FILE:' . self::KEYTAB;
                 // -r: user name without the realm (jdoe, not jdoe@REALM); GSS_C_NO_NAME: any principal of the keytab
                 $this->add("auth_param negotiate program {$env} " . self::NEGOTIATE_HELPER . ' -r -s GSS_C_NO_NAME');

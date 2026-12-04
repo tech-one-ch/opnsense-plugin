@@ -15,6 +15,9 @@
 - Les textes venant de l'API ne sont plus échappés deux fois (`&lt;` affiché au lieu de `<`) : OPNsense échappe déjà
   les réponses de l'API.
 - L'icône du menu Proxy est alignée avec les autres entrées du menu.
+- Un nouveau keytab (jonction, envoi, changement de mot de passe) compte comme une modification, l'Apply recharge
+  donc Squid : ses helpers Kerberos gardent le keytab en mémoire. Le changement de mot de passe quotidien recharge
+  Squid lui-même.
 
 ### 0.4.2 (2026-12-04)
 - Traduction ajoutée pour le message du testeur sur les clients donnés par adresse MAC.

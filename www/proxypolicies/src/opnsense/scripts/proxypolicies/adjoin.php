@@ -7,7 +7,8 @@
  *
  *   adjoin.php join <request file>    create (or update) the computer account and its keytab
  *   adjoin.php leave <request file>   delete the computer account from AD, remove the keytab
- *   adjoin.php rotate                 change the computer password when due (msktutil auto-update, daily cron)
+ *   adjoin.php rotate [now]           change the computer password when due (msktutil auto-update, daily cron),
+ *                                     or now (msktutil update)
  *   adjoin.php status                 joined computer, keytab principals
  *
  * The request file (JSON {"user": ..., "password": ..., "fr": answer in French}) is written by the GUI with mode 600 in REQ_DIR; it is read
@@ -331,26 +332,46 @@ switch ($mode) {
         }
         list($dir, $env) = workdir($s);
         $env['KRB5_KTNAME'] = 'FILE:' . Generator::KEYTAB;
+        $before = @md5_file(Generator::KEYTAB);
         // msktutil rewrites the keytab in place and keeps the previous keys (tickets issued before stay valid)
-        list($rc, $out) = run($env, '/usr/bin/timeout 120 ' . MSKTUTIL . ' auto-update --no-reverse-lookups --realm '
+        $verb = ($argv[2] ?? '') === 'now' ? 'update' : 'auto-update';
+        list($rc, $out) = run($env, '/usr/bin/timeout 120 ' . MSKTUTIL . ' ' . $verb . ' --no-reverse-lookups --realm '
             . escapeshellarg($s['realm']) . server_args($s) . ' --computer-name ' . escapeshellarg($state['computer'])
-            . ' --keytab ' . escapeshellarg(Generator::KEYTAB), null, 20);
+            // the dNSHostName set at join time (the proxy name); without it msktutil uses the firewall host name
+            . ' --hostname ' . escapeshellarg($state['names'][0] ?? ($s['names'][0] ?? 'localhost'))
+            . ' --keytab ' . escapeshellarg(Generator::KEYTAB)
+            // without it, msktutil update resets msDS-supportedEncryptionTypes to its default (RC4 back): AES only
+            . ' --enctypes 0x18', null, 20);
         chmod(Generator::KEYTAB, 0640);
         @chgrp(Generator::KEYTAB, 'squid');
+        clearstatcache(true, Generator::KEYTAB);
         if ($rc == 0) {
-            if (stripos($out, 'no need to change') === false) {
+            if ($before !== @md5_file(Generator::KEYTAB)) {
+                // new password: the Kerberos helpers of Squid keep the old keytab in memory until a reload
                 $state['rotated'] = date('Y-m-d H:i');
                 file_put_contents(STATE, json_encode($state));
+                $apply = Generator::apply();
+                if (($apply['status'] ?? '') === 'ok') {
+                    run($env, '/usr/local/sbin/configctl proxy reload');
+                    // applied now: record the new keytab stamp so that the GUI shows no pending change
+                    $applied = ProxyPolicies::applied();
+                    if ($applied !== null) {
+                        clearstatcache(true, Generator::KEYTAB);
+                        $applied['keytab'] = filemtime(Generator::KEYTAB) . ' ' . filesize(Generator::KEYTAB) . "\n";
+                        Generator::writeFile(ProxyPolicies::APPLIED, json_encode($applied));
+                    }
+                }
+                syslog(LOG_NOTICE, 'proxypolicies: computer account password changed, Squid reloaded');
             }
             syslog(LOG_NOTICE, 'proxypolicies: computer account password check done');
         } else {
             syslog(LOG_ERR, 'proxypolicies: computer account password change failed: ' . str_replace("\n", ' | ', $out));
         }
-        step($rc == 0, 'msktutil auto-update', $out);
+        step($rc == 0, 'msktutil ' . $verb, $out);
         finish($rc == 0);
         // no break: finish() exits
 
     default:
-        echo "usage: adjoin.php join|leave <request file> | rotate | status\n";
+        echo "usage: adjoin.php join|leave <request file> | rotate [now] | status\n";
         exit(1);
 }

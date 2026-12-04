@@ -12,6 +12,8 @@
 - The Kerberos test uses the computer account when the keytab has one; the newest key version of each principal is shown.
 - Texts from the API are no longer escaped twice (`&lt;` shown instead of `<`): OPNsense already escapes API answers.
 - The Proxy menu icon is aligned with the other menu entries.
+- A new keytab (join, upload, password change) counts as a change, so Apply reloads Squid: its Kerberos helpers keep
+  the keytab in memory. The daily password change reloads Squid itself.
 
 ### 0.4.2 (2026-12-04)
 - Translation added for the tester message about clients given by MAC address.
