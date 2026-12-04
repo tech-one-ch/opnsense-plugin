@@ -1,8 +1,13 @@
 # CD: build every package, sign the repository and publish it on GitHub Pages
 # (https://opnsense-pkg.tech-one.ch/), on every push to main that changes a package.
-# Needs: the repository secret PKG_SIGNING_KEY (private RSA key, PEM) and Settings > Pages > Source "GitHub Actions".
-# GitHub Pages of a private repository needs a paid plan: while the repository is private, the repository is still
-# built and signed (checks the key) but not deployed.
+# Three separate jobs, so that the signing key never meets third-party build code:
+#   build   builds the packages and the site without any secret (the opnsense/plugins make files run here);
+#   sign    only job that reads the secret PKG_SIGNING_KEY (private RSA key, PEM), in the environment "signing":
+#           builds nothing, signs the catalogue of the packages built above with a pkg tool compiled in this job;
+#   deploy  publishes the signed site (Settings > Pages > Source "GitHub Actions").
+# The secret belongs in the environment "signing" (Settings > Environments), limited to the branch main.
+# Actions are pinned by commit. GitHub Pages of a private repository needs a paid plan: while the repository is
+# private, the repository is still built and signed (checks the key) but not deployed.
 name: Publish package repository
 
 on:
@@ -28,43 +33,80 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq bmake libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
             libbz2-dev libzstd-dev pkgconf m4
       - name: Cache the FreeBSD pkg tool
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/freebsd-pkg-2.9.4
           key: freebsd-pkg-2.9.4-${{ runner.os }}-ubuntu-24.04
       - name: Build the pkg tool
         run: echo "PKG=$(tools/build-pkg-tool.sh)" >> "$GITHUB_ENV"
-      - name: Build and sign the repository
+      - name: Build the packages and the site (unsigned)
+        run: UNSIGNED=1 tools/build-repo.sh public
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned-site
+          path: public
+          include-hidden-files: true
+          retention-days: 1
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: signing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install the dependencies of the pkg tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
+            libbz2-dev libzstd-dev pkgconf m4
+      # no cache here: the pkg tool that reads the key is compiled in this job from the checked source archive
+      - name: Build the pkg tool
+        run: echo "PKG=$(tools/build-pkg-tool.sh "$RUNNER_TEMP/freebsd-pkg")" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unsigned-site
+          path: public
+      - name: Write the signing key to a file
         env:
           PKG_SIGNING_KEY: ${{ secrets.PKG_SIGNING_KEY }}
         run: |
-          [ -n "$PKG_SIGNING_KEY" ] || { echo "::error::secret PKG_SIGNING_KEY missing"; exit 1; }
+          [ -n "$PKG_SIGNING_KEY" ] || { echo "::error::secret PKG_SIGNING_KEY missing (environment signing)"; exit 1; }
           umask 077
-          KEYFILE="$RUNNER_TEMP/signing.key"
-          printf '%s\n' "$PKG_SIGNING_KEY" > "$KEYFILE"
-          trap 'rm -f "$KEYFILE"' EXIT
-          PKG_SIGNING_KEY_FILE="$KEYFILE" tools/build-repo.sh public
+          printf '%s\n' "$PKG_SIGNING_KEY" > "$RUNNER_TEMP/signing.key"
+      - name: Sign the repository
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/signing.key"' EXIT
+          SIGN_ONLY=1 PKG_SIGNING_KEY_FILE="$RUNNER_TEMP/signing.key" tools/build-repo.sh public
           chmod -R a+rX public
-      - uses: actions/upload-pages-artifact@v3
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing.key"
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: public
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: packages
           path: public/repo/All/*.pkg
           retention-days: 7
 
   deploy:
-    needs: build
+    needs: sign
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     permissions:
@@ -75,7 +117,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
   # one GitHub release per new package version (tag <plugin>-v<version>), once the repository is online
   release:
@@ -84,20 +126,20 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq bmake libarchive-dev libbsd-dev libssl-dev zlib1g-dev liblzma-dev \
             libbz2-dev libzstd-dev pkgconf m4
       - name: Cache the FreeBSD pkg tool
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/freebsd-pkg-2.9.4
           key: freebsd-pkg-2.9.4-${{ runner.os }}-ubuntu-24.04
       - name: Build the pkg tool
         run: echo "PKG=$(tools/build-pkg-tool.sh)" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: packages
           path: packages
@@ -105,4 +147,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: tools/release.sh packages "$GITHUB_SHA"
-

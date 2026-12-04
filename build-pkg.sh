@@ -7,27 +7,37 @@
 #    installed (os-squid for proxypolicies); only /tmp/opnsense-plugin-build is used there and removed at the end.
 # Usage: ./build-pkg.sh www/proxypolicies                          -> dist/os-proxypolicies-<version>.pkg
 #        SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
-#        PLUGINS_TAG=26.7 (default): opnsense/plugins tag whose Mk/, Templates/ and Scripts/ are used
+#        PLUGINS_COMMIT / PLUGINS_SHA256: opnsense/plugins commit whose Mk/, Templates/ and Scripts/ are used and the
+#          SHA-256 of its GitHub tarball (default: the commit of tag 26.7). These files run during the build and the
+#          templates end up in the package scripts (root on the firewall): the download is refused if it differs.
 #        MAKE_ARGS="PLUGIN_REVISION=1": extra make variables (e.g. a test build of an upgrade)
 #        DEP_VERSION=0: version written for each dependency in the manifest of a Linux build (pkg resolves by name)
 set -eu
 PLUGIN="${1:?usage: $0 <category>/<plugin>, e.g. www/proxypolicies}"
 SSH_CMD="${SSH_CMD:-}"
-PLUGINS_TAG="${PLUGINS_TAG:-26.7}"
+# tag 26.7 of github.com/opnsense/plugins
+PLUGINS_COMMIT="${PLUGINS_COMMIT:-db3b854ab7e431061d911b887e6d7f1551b5a8f4}"
+PLUGINS_SHA256="${PLUGINS_SHA256:-702f878456a2a3a50f8fc61f6ff0150794043b4bb3274e5f21eef39c36dbf28e}"
 MAKE_ARGS="${MAKE_ARGS:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN="${PLUGIN%/}"
 [ -f "$HERE/$PLUGIN/Makefile" ] || { echo "no $PLUGIN/Makefile" >&2; exit 1; }
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/opnsense-plugins-$PLUGINS_TAG"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/opnsense-plugins-$PLUGINS_COMMIT"
 HASH="$(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
-if [ ! -d "$CACHE/Mk" ]; then
-  mkdir -p "$CACHE"
-  curl -fsSL "https://github.com/opnsense/plugins/archive/refs/tags/$PLUGINS_TAG.tar.gz" | \
-    tar -xzf - -C "$CACHE" --strip-components=1 "plugins-$PLUGINS_TAG/Mk" "plugins-$PLUGINS_TAG/Templates" "plugins-$PLUGINS_TAG/Scripts"
-fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
+if [ ! -d "$CACHE/Mk" ]; then
+  curl -fsSL -o "$STAGE/plugins.tar.gz" "https://github.com/opnsense/plugins/archive/$PLUGINS_COMMIT.tar.gz"
+  echo "$PLUGINS_SHA256  $STAGE/plugins.tar.gz" | sha256sum -c - > /dev/null || {
+    echo "opnsense/plugins $PLUGINS_COMMIT: unexpected SHA-256 (PLUGINS_SHA256)" >&2; exit 1; }
+  rm -rf "$CACHE.new"
+  mkdir -p "$CACHE.new"
+  tar -xzf "$STAGE/plugins.tar.gz" -C "$CACHE.new" --strip-components=1 \
+    "plugins-$PLUGINS_COMMIT/Mk" "plugins-$PLUGINS_COMMIT/Templates" "plugins-$PLUGINS_COMMIT/Scripts"
+  rm -rf "$CACHE"
+  mv "$CACHE.new" "$CACHE"
+fi
 mkdir -p "$STAGE/tree/$PLUGIN" "$HERE/dist"
 cp -R "$CACHE/Mk" "$CACHE/Templates" "$CACHE/Scripts" "$STAGE/tree/"
 cp -R "$HERE/$PLUGIN/src" "$HERE/$PLUGIN/Makefile" "$HERE/$PLUGIN/pkg-descr" "$STAGE/tree/$PLUGIN/"
