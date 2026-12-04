@@ -6,8 +6,8 @@ Plugins for [OPNsense](https://opnsense.org/) maintained by Tech-One. This is no
 
 | Plugin | Package | Version | Description |
 |---|---|---|---|
-| Repository bootstrap (`vendor/techone-repo`) | `os-techone-repo` | 0.1.0 | Adds the signed Tech-One package repository to a firewall |
-| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.4.1 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
+| Repository bootstrap (`vendor/techone-repo`) | `techone-repo` | 0.2.0 | Adds the signed Tech-One package repository to a firewall |
+| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.4.2 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
 
 ## Layout
 The repository follows the layout of the official [opnsense/plugins](https://github.com/opnsense/plugins) tree:
@@ -20,12 +20,15 @@ one directory per plugin, `<category>/<plugin>/`, with:
 ## Install
 Add the Tech-One package repository once per firewall, as root (console or SSH):
 ```sh
-pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg
+pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg
 ```
 Then in **System > Firmware > Plugins**, check for updates: the plugins of this repository are listed with the
 official ones and are installed and updated from there. The repository is signed: the bootstrap package
-`os-techone-repo` installs its configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) and the fingerprints of the
-signing keys (`/usr/local/etc/pkg/fingerprints/TechOne`), and has a lower priority than the OPNsense repository.
+`techone-repo` installs its configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) and the fingerprints of the
+signing keys (`/usr/local/etc/pkg/fingerprints/TechOne`), and has a lower priority than the OPNsense repository. It is not a plugin (no `os-` prefix): it is listed under
+**Packages**, without a remove button, so that it is not removed by mistake. To remove the repository:
+`pkg delete techone-repo`. A firewall that installed the former `os-techone-repo` (0.1.0) switches with
+`pkg delete -y os-techone-repo && pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg`.
 
 A package file can also be installed directly: `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 
@@ -53,6 +56,11 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
 - **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
   The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
   public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.
+
+## Branches
+- `dev`: development; every change lands here first (CI runs on every push).
+- `main`: protected, changed only through a pull request from `dev` once the CI passes. A push to `main` that
+  changes a package publishes the signed repository.
 
 ## Versions
 Plugins stay in `0.x` while they are not finished products. See [CHANGELOG.md](CHANGELOG.md).

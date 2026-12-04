@@ -6,8 +6,8 @@ Plugins pour [OPNsense](https://opnsense.org/) maintenus par Tech-One. Ce n'est 
 
 | Plugin | Paquet | Version | Description |
 |---|---|---|---|
-| Amorçage du dépôt (`vendor/techone-repo`) | `os-techone-repo` | 0.1.0 | Ajoute le dépôt de paquets signé Tech-One à un firewall |
-| [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.4.1 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
+| Amorçage du dépôt (`vendor/techone-repo`) | `techone-repo` | 0.2.0 | Ajoute le dépôt de paquets signé Tech-One à un firewall |
+| [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.4.2 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
 
 ## Organisation
 Le dépôt suit l'organisation de l'arborescence officielle [opnsense/plugins](https://github.com/opnsense/plugins) :
@@ -20,12 +20,15 @@ un dossier par plugin, `<catégorie>/<plugin>/`, avec :
 ## Installer
 Ajouter le dépôt de paquets Tech-One une fois par firewall, en root (console ou SSH) :
 ```sh
-pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg
+pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg
 ```
 Puis dans **Système > Firmware > Plugins**, vérifier les mises à jour : les plugins de ce dépôt apparaissent avec
 les officiels, et s'installent et se mettent à jour depuis là. Le dépôt est signé : le paquet d'amorçage
-`os-techone-repo` installe sa configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) et les empreintes des clés de
-signature (`/usr/local/etc/pkg/fingerprints/TechOne`), avec une priorité plus basse que le dépôt OPNsense.
+`techone-repo` installe sa configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) et les empreintes des clés de
+signature (`/usr/local/etc/pkg/fingerprints/TechOne`), avec une priorité plus basse que le dépôt OPNsense. Ce n'est pas un plugin (pas de préfixe `os-`) : il apparaît
+dans **Packages**, sans bouton de suppression, pour ne pas être supprimé par erreur. Pour retirer le dépôt :
+`pkg delete techone-repo`. Un firewall qui avait installé l'ancien `os-techone-repo` (0.1.0) passe au nouveau avec
+`pkg delete -y os-techone-repo && pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg`.
 
 Un fichier de paquet peut aussi s'installer directement : `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 
@@ -54,6 +57,11 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
   changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de
   `vendor/techone-repo`, publier, puis changer le secret.
+
+## Branches
+- `dev` : développement ; tout changement arrive d'abord ici (la CI tourne à chaque push).
+- `main` : protégée, modifiée seulement par une pull request depuis `dev` une fois la CI passée. Un push sur `main`
+  qui modifie un paquet publie le dépôt signé.
 
 ## Versions
 Les plugins restent en `0.x` tant que ce ne sont pas des produits finis. Voir [CHANGELOG.fr.md](CHANGELOG.fr.md).

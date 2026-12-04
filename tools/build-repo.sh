@@ -2,7 +2,7 @@
 # Build every plugin of this repository (Linux build, see build-pkg.sh), create the signed package repository and
 # the web site published on GitHub Pages:
 #   public/repo/                 pkg repository (All/*.pkg, meta.conf, packagesite.pkg, data.pkg), signed
-#   public/os-techone-repo.pkg   bootstrap package (repository configuration + key fingerprints), stable name
+#   public/techone-repo.pkg      bootstrap package (repository configuration + key fingerprints), stable name
 #   public/index.html            install instructions
 # Usage: PKG=/path/to/pkg PKG_SIGNING_KEY_FILE=/path/to/key tools/build-repo.sh [output-dir]
 #        UNSIGNED=1 tools/build-repo.sh       test build without signature (never publish it)
@@ -47,7 +47,7 @@ else
 fi
 
 # 4. bootstrap package under a stable name, web page
-cp "$OUT"/repo/All/os-techone-repo-*.pkg "$OUT/os-techone-repo.pkg"
+cp "$OUT"/repo/All/techone-repo-*.pkg "$OUT/techone-repo.pkg"
 touch "$OUT/.nojekyll"
 {
   cat <<'EOF'
@@ -62,7 +62,8 @@ code,pre{background:#f3f3f3;border-radius:4px}pre{padding:10px;overflow-x:auto}t
 Not an official OPNsense repository.</p>
 <h2>Add the repository (once per firewall)</h2>
 <p>As root on the firewall (console or SSH):</p>
-<pre>pkg add https://tech-one-ch.github.io/opnsense-plugin/os-techone-repo.pkg</pre>
+<pre>pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg</pre>
+<p>To remove the repository later: <code>pkg delete techone-repo</code> (it is listed under Packages, not Plugins).</p>
 <p>Then in <b>System &gt; Firmware &gt; Plugins</b>: check for updates, the plugins below are listed and can be installed
 and updated from there.</p>
 <h2>Packages</h2>
