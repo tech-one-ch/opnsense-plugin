@@ -3,8 +3,13 @@
 # plugin. Not on upgrades (the new version keeps everything).
 logger -t os-proxypolicies "post-deinstall (upgrade: ${PKG_UPGRADE:-no})"
 if [ "${PKG_UPGRADE:-}" != "true" ]; then
-	rm -rf /usr/local/etc/squid/proxypolicies /usr/local/etc/squid/proxypolicies-remote /var/proxypolicies \
+	rm -rf /usr/local/etc/squid/proxypolicies /usr/local/etc/squid/proxypolicies-remote \
 	    /usr/local/opnsense/mvc/app/models/OPNsense/ProxyPoliciesMenu
+	# /var/proxypolicies: everything but adjoin.json (name of the computer account this firewall created in Active
+	# Directory, no secret): the account stays in AD, and a later join must still recognise it as its own
+	if [ -d /var/proxypolicies ]; then
+		find /var/proxypolicies -mindepth 1 ! -name adjoin.json -delete 2> /dev/null || true
+	fi
 	# the Active Directory keytab is a secret: deleted (upload it again after a reinstall)
 	rm -f /usr/local/etc/squid/pre-auth/60-proxypolicies.conf /usr/local/etc/squid/proxypolicies.keytab \
 	    /usr/local/etc/squid/proxypolicies.keytab.new /usr/local/etc/squid/errors/*/ERR_PROXYPOLICIES_BLOCKED \

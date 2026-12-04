@@ -49,6 +49,11 @@ class ServiceController extends ApiControllerBase
         // os-squid files (squid.conf, CA, wpad.dat): always regenerated so that Squid settings changed elsewhere are included
         $result['proxy_templates'] = trim($backend->configdRun('template reload OPNsense/Proxy'));
 
+        // Squid must reload once the files changed, even when a later step of this Apply (or the Apply itself) stops
+        // half-way: the flag stays until a reload succeeded, and the next Apply reloads although its files are unchanged
+        $reload_owed = is_file(self::RELOAD_FLAG);
+        @mkdir(dirname(self::RELOAD_FLAG), 0755, true);
+        @touch(self::RELOAD_FLAG);
         $apply = json_decode(trim($backend->configdRun('proxypolicies apply')), true);
         if (!is_array($apply)) {
             $apply = ['status' => 'failed', 'errors' => ['configd action "proxypolicies apply" did not answer (restart configd)']];
@@ -60,12 +65,63 @@ class ServiceController extends ApiControllerBase
                 OsSquid::write($osq_before);
                 $backend->configdRun('template reload OPNsense/Proxy');
             }
+            if (isset($apply['changed']) && !$reload_owed) {
+                // the apply script answered and restored the previous files: nothing to reload
+                @unlink(self::RELOAD_FLAG);
+            }
             $result['status'] = 'failed';
             $result['message'] = L10n::t('Squid refused the generated configuration: previous configuration kept, nothing applied.')
                 . "\n" . implode("\n", $apply['errors'] ?? []);
             return $result;
         }
+        if (!$osq_changed && empty($apply['changed']) && !$reload_owed) {
+            @unlink(self::RELOAD_FLAG);
+        }
 
+        $pac = ['changed' => false];
+        $aliases = ['changed' => false];
+        try {
+            $this->applyOther($backend, $result, $pac, $aliases);
+        } catch (\Throwable $e) {
+            // Squid and the firewall are still reloaded below with what was written
+            $result['status'] = 'failed';
+            $result['message'] = trim(($result['message'] ?? '') . "\n" . L10n::t('Apply stopped on an error: apply again.') . ' ' . $e->getMessage());
+        }
+
+        $squid_running = is_file('/var/run/squid/squid.pid');
+        if (!$squid_running) {
+            // Squid just enabled by the plugin (or stopped): start it
+            $result['proxy'] = trim($backend->configdRun('proxy start'));
+            @unlink(self::RELOAD_FLAG);
+        } elseif ($osq_changed || !empty($apply['changed']) || !empty($pac['changed']) || $reload_owed) {
+            // "proxy reload" = squid -k reconfigure, keeps running connections
+            $result['proxy'] = trim($backend->configdRun('proxy reload'));
+            if (stripos($result['proxy'], 'error') === false && stripos($result['proxy'], 'failed') === false) {
+                @unlink(self::RELOAD_FLAG);
+            }
+        }
+        $result['filter'] = trim($backend->configdRun('filter reload'));
+        if (!empty($aliases['changed'])) {
+            // resolve the host names of the bypass aliases now
+            $backend->configdRun('filter refresh_aliases');
+        }
+        if (!empty($apply['download'])) {
+            // a list was never downloaded (empty until then, e.g. a block list): download now, in the background
+            $backend->configdRun('proxypolicies fetch', true);
+            $result['download'] = 'started';
+        }
+        return $result;
+    }
+
+    /** a reload of Squid is still owed (see reconfigureAction) */
+    const RELOAD_FLAG = '/var/proxypolicies/squid.reload';
+
+    /**
+     * Apply, after Squid accepted the generated files: PAC, firewall aliases, WPAD (DHCP option, web server), menu,
+     * snapshot of the applied state.
+     */
+    private function applyOther($backend, array &$result, array &$pac, array &$aliases)
+    {
         $mdl = new ProxyPolicies();
         $pac = ProxyPolicies::syncPac();
         $result['pac'] = $pac;
@@ -111,26 +167,6 @@ class ServiceController extends ApiControllerBase
             'version' => (string)$mdl->getVersion(), 'time' => time(), 'pf' => $mdl->pfPlan(),
             'hash' => self::stateHash($mdl, $gen), 'keytab' => $gen['files']['keytab.stamp'] ?? '',
         ]));
-
-        $squid_running = is_file('/var/run/squid/squid.pid');
-        if (!$squid_running) {
-            // Squid just enabled by the plugin (or stopped): start it
-            $result['proxy'] = trim($backend->configdRun('proxy start'));
-        } elseif ($osq_changed || !empty($apply['changed']) || !empty($pac['changed'])) {
-            // "proxy reload" = squid -k reconfigure, keeps running connections
-            $result['proxy'] = trim($backend->configdRun('proxy reload'));
-        }
-        $result['filter'] = trim($backend->configdRun('filter reload'));
-        if (!empty($aliases['changed'])) {
-            // resolve the host names of the bypass aliases now
-            $backend->configdRun('filter refresh_aliases');
-        }
-        if (!empty($apply['download'])) {
-            // a list was never downloaded (empty until then, e.g. a block list): download now, in the background
-            $backend->configdRun('proxypolicies fetch', true);
-            $result['download'] = 'started';
-        }
-        return $result;
     }
 
     private function mayUse($url)
@@ -148,6 +184,8 @@ class ServiceController extends ApiControllerBase
         // the keytab stamp is compared on its own (applied.json "keytab"): a password change by the daily job is
         // applied and reloaded by the job itself and must not show as a pending change
         unset($files['keytab.stamp']);
+        // the firewall's own addresses: refreshed and reloaded by the address change hook itself
+        unset($files[Generator::SELF_FILE]);
         ksort($files);
         $msgs = [];
         return sha1(json_encode([
@@ -205,7 +243,13 @@ class ServiceController extends ApiControllerBase
     public function showAction()
     {
         $files = [];
+        // Kerberos settings, block page and WPAD web server belong to the settings: full privilege only
+        $full = $this->mayUse('/api/proxypolicies/settings/get');
+        $settings = [basename(Generator::KRB5_CONF), basename(Generator::BLOCK_PAGE), basename(Wpad::CONF), 'keytab.stamp'];
         foreach (glob(Generator::LIST_DIR . '/*') ?: [] as $f) {
+            if (!$full && in_array(basename($f), $settings, true)) {
+                continue;
+            }
             $content = is_readable($f) ? file_get_contents($f) : '';
             $files[] = ['file' => $f, 'entries' => substr_count($content, "\n"), 'content' => $content];
         }
@@ -361,14 +405,6 @@ class ServiceController extends ApiControllerBase
             }, $ctx['skipped'])),
             'tls' => $ctx['own_tls'] ? 'plugin' : ($ctx['osquid_tls'] ? 'os-squid' : 'none'),
         ];
-    }
-
-    /**
-     * Kept for older pages: the os-squid settings are now set by Apply.
-     */
-    public function fixAction()
-    {
-        return $this->reconfigureAction();
     }
 
     /**
@@ -627,6 +663,12 @@ class ServiceController extends ApiControllerBase
         $dir = '/var/proxypolicies/adjoin';
         $umask = umask(0077);
         @mkdir($dir, 0700, true);
+        // a request left behind by a crash holds a password: never keep one
+        foreach (glob($dir . '/*.json') ?: [] as $old) {
+            if (time() - (int)@filemtime($old) > 600) {
+                @unlink($old);
+            }
+        }
         $file = $dir . '/' . bin2hex(random_bytes(12)) . '.json';
         $written = file_put_contents($file, json_encode(['user' => $user, 'password' => $password, 'fr' => L10n::isFrench()]));
         umask($umask);

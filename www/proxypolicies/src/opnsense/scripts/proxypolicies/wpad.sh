@@ -4,8 +4,9 @@
 CONF=/usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf
 PID=/var/run/proxypolicies-wpad.pid
 
+# the pid file must name a lighttpd process (a stale file may hold the pid of an unrelated process)
 running() {
-    [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null
+    [ -s "$PID" ] && /bin/pgrep -q -F "$PID" lighttpd 2>/dev/null
 }
 
 stop() {

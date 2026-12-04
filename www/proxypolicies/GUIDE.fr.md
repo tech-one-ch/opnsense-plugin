@@ -18,7 +18,7 @@ les réglages Squid d'origine) et l'erreur s'affiche.
 4. Ouvrir **Proxy** et cliquer sur **Appliquer** (rien ne change avant).
 5. Enlever : `pkg delete os-proxypolicies`. Tout ce que le plugin avait généré disparaît (config Squid, règles pare-feu,
    option DHCP WPAD, entrées PAC, alias, keytab). Les **réglages restent** dans config.xml : une réinstallation +
-   Appliquer remet tout (il faut juste renvoyer le keytab AD).
+   Appliquer remet tout, sauf le keytab AD : rejoignez le domaine, ou renvoyez le keytab.
 6. Ou depuis le dépôt de paquets signé Tech-One : une fois ajouté au firewall (voir le README du dépôt), le plugin s'installe et se met à jour depuis Système > Firmware > Plugins.
 
 ## 1. Prérequis (une seule fois)
@@ -81,7 +81,7 @@ Règles > **+**. Une règle = **action** (Autoriser / Refuser) + **mode** (trans
   - `.example.com` = le domaine et tous ses sous-domaines ;
   - `www.example.com` = ce nom exact.
 - **Ordre** : du plus petit numéro (séquence) au plus grand. La première règle qui correspond décide.
-- Avant de cliquer sur Appliquer, vérifiez avec **Outils > Testeur**.
+- Avant de cliquer sur Appliquer, vérifiez avec **Règles > Testeur de règles**.
 
 Objets :
 - **Groupes de clients** : adresses IP ou réseaux, adresses MAC, hôtes DHCP (réservations dnsmasq), alias du pare-feu.
@@ -195,12 +195,13 @@ curl --proxy-negotiate -U : -x http://proxy.example.lan:3128 -I https://example.
 - **Changement de groupe** : il est pris en compte après au plus « Cache des groupes » minutes (5 par défaut).
 - **Règles de groupe « Refuser »** : si l'AD est injoignable, elles ne s'appliquent plus. Préférez une liste blanche :
   règles de groupe « Autoriser » + action par défaut « Refuser ».
-- **Réinstallation du plugin** : renvoyez le keytab (la désinstallation le supprime).
+- **Réinstallation du plugin** : rejoignez le domaine, ou renvoyez le keytab (la désinstallation supprime le keytab ;
+  le compte ordinateur reste dans Active Directory et la jonction le réutilise).
 - **Si le keytab ou le realm manque**, les clients explicites des réseaux AD sont **refusés** (erreur sur le tableau de
   bord) : rien n'est ouvert par erreur.
 
 ## 8. WPAD (configuration automatique des navigateurs)
-Réseau > **« Publier le fichier PAC (WPAD) »** (réseaux explicites). À l'Apply :
+Réseau > **« Publier le proxy par WPAD »** (réseaux explicites). À l'Apply :
 - un petit serveur web du plugin sert **uniquement** `wpad.dat` sur `http://<adresse du proxy>:8008/` (port réglable
   dans Réglages > Général). L'interface web d'OPNsense reste fermée aux clients ;
 - l'option DHCP 252 est publiée sur le réseau (Dnsmasq). Supprimez une option 252 créée à la main (le tableau de
@@ -230,8 +231,8 @@ Depuis le Journal, le bouton **« 1 h »** d'une ligne refusée fait la même ch
 
 ## 11. Dépannage
 1. **Tableau de bord** : prérequis et avertissements.
-2. **Règles > Testeur** : client + site + mode → la décision, étape par étape (les règles de groupe AD ne sont pas
-   simulées).
+2. **Règles > Testeur** : client + site + mode → la décision, étape par étape (pour les règles de groupe AD, saisissez
+   un nom d'utilisateur : l'appartenance est vérifiée dans Active Directory).
 3. **Journal** : filtrer par client, site ou utilisateur. La colonne « Décidé par » donne la règle ou le contrôle.
    Références courantes :
    - `safety` = le pare-feu lui-même ou un port interdit ;

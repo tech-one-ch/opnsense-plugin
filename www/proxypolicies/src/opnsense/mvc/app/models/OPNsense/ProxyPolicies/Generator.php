@@ -335,9 +335,32 @@ class Generator
         return trim(preg_replace('/\s+/', ' ', (string)$text));
     }
 
+    /** Squid reads configuration lines of 1023 characters at most: the rest becomes a new, invalid line */
+    const LINE_MAX = 900;
+
     private function add($line = '')
     {
-        $this->lines[] = $line;
+        if (strlen($line) <= self::LINE_MAX) {
+            $this->lines[] = $line;
+        } elseif ($line[0] === '#') {
+            $this->lines[] = substr($line, 0, self::LINE_MAX - 4) . ' ...';
+        } elseif (preg_match('/^(acl \S+ (?!all-of |external )\S+ (?:-\S+ )*)(.+)$/', $line, $m)) {
+            // the values of one ACL can be spread over several lines with the same name and type
+            $chunk = '';
+            foreach (explode(' ', $m[2]) as $value) {
+                if ($chunk !== '' && strlen($m[1]) + strlen($chunk) + 1 + strlen($value) > self::LINE_MAX) {
+                    $this->lines[] = $m[1] . $chunk;
+                    $chunk = '';
+                }
+                $chunk .= ($chunk === '' ? '' : ' ') . $value;
+            }
+            $this->lines[] = $m[1] . $chunk;
+        } else {
+            $this->lines[] = $line;
+            if (strlen($line) > 1000) {
+                $this->warnings[] = 'A generated line is too long for Squid (too many Active Directory groups in one rule?): split the rule in several rules.';
+            }
+        }
     }
 
     /**

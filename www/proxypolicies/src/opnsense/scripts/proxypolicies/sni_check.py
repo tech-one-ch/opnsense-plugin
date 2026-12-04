@@ -44,7 +44,8 @@ def check(sni, host, local):
 for line in sys.stdin:
     parts = [urllib.parse.unquote(p) for p in line.split()]
     if len(parts) < 3:
-        answer = 'OK'
+        # Squid always sends the three fields ("-" when empty): anything else is refused
+        answer = 'ERR message=bad_helper_input'
     else:
         answer = 'OK' if check(parts[0], parts[1], parts[2]) else 'ERR message=name_does_not_resolve_to_address'
     sys.stdout.write(answer + '\n')
