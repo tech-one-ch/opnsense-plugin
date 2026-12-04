@@ -112,7 +112,7 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
 ## Amorçage du dépôt (`techone-repo`)
 
 ### 0.2.2 (2026-12-05)
-- Deuxième clé de signature de confiance (`tech-one-pkg2`, gardée hors ligne) : le dépôt peut encore être signé, et
+- Deuxième clé de signature de confiance (`tech-one-2026-backup`, gardée hors ligne) : le dépôt peut encore être signé, et
   la première clé révoquée, si la clé utilisée par la publication est perdue ou volée.
 
 ### 0.2.1 (2026-12-04)

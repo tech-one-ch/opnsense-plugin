@@ -100,7 +100,7 @@ were never released.
 ## Repository bootstrap (`techone-repo`)
 
 ### 0.2.2 (2026-12-05)
-- Second signing key trusted (`tech-one-pkg2`, kept offline): the repository can still be signed, and the first
+- Second signing key trusted (`tech-one-2026-backup`, kept offline): the repository can still be signed, and the first
   key revoked, if the key used by the publication is lost or stolen.
 
 ### 0.2.1 (2026-12-04)
