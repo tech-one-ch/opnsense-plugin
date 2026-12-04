@@ -7,7 +7,7 @@ Plugins for [OPNsense](https://opnsense.org/) maintained by Tech-One. This is no
 | Plugin | Package | Version | Description |
 |---|---|---|---|
 | Repository bootstrap (`vendor/techone-repo`) | `techone-repo` | 0.2.1 | Adds the signed Tech-One package repository to a firewall |
-| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.5.2 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
+| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.5.3 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
 
 ## Layout
 The repository follows the layout of the official [opnsense/plugins](https://github.com/opnsense/plugins) tree:
@@ -20,8 +20,21 @@ one directory per plugin, `<category>/<plugin>/`, with:
 ## Install
 Add the Tech-One package repository once per firewall, as root (console or SSH):
 ```sh
-pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg
+pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg && pkg update -f -r TechOne && pkg install -fy -r TechOne techone-repo
 ```
+The three commands, run one after the other (`&&`: each one only if the previous one worked):
+1. `pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg` downloads and installs the bootstrap package, which
+   adds the repository and the fingerprints of its signing keys. This first download is protected by HTTPS only: a
+   package file installed with `pkg add` is not checked against a repository signature.
+2. `pkg update -f -r TechOne` downloads the catalogue of the new repository and checks its signature with those
+   fingerprints. An error here means the repository cannot be used (network, proxy, key): fix it before going on.
+3. `pkg install -fy -r TechOne techone-repo` installs the same bootstrap package again, this time from the signed
+   repository. Nothing changes on the firewall, except that the package is now verified and known as coming from
+   `TechOne` (System > Firmware shows "unknown-repository" for a package installed with `pkg add`).
+
+The third command is optional: updates of `techone-repo` work without it. Without the second one, a problem with the
+repository only shows later, in System > Firmware.
+
 Then in **System > Firmware > Plugins**, check for updates: the plugins of this repository are listed with the
 official ones and are installed and updated from there. The repository is signed: the bootstrap package
 `techone-repo` installs its configuration (`/usr/local/etc/pkg/repos/TechOne.conf`) and the fingerprints of the

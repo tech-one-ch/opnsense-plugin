@@ -149,7 +149,7 @@ class ProxyPolicies extends BaseModel
                 }
                 if ((string)$this->auth->realm === '') {
                     $this->addMessage($messages, $net->auth,
-                        L10n::t('Set the Active Directory realm first (Settings tab).'));
+                        L10n::t('Set the Active Directory realm first (Settings > Active Directory).'));
                 }
             }
         }

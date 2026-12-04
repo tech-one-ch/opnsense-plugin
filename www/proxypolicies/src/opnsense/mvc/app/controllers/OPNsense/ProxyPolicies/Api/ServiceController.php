@@ -258,7 +258,7 @@ class ServiceController extends ApiControllerBase
             }
         }
         if ((string)$mdl->general->enabled != '1') {
-            $add('enabled', 'warning', 'The plugin is disabled (Settings tab): nothing is generated.');
+            $add('enabled', 'warning', 'The plugin is disabled (Settings > General): nothing is generated.');
         }
         // Active Directory
         $auth_nets = [];
@@ -269,17 +269,17 @@ class ServiceController extends ApiControllerBase
                 $ep = $endpoints[$nuuid] ?? null;
                 if ($ep !== null && filter_var($ep['host'], FILTER_VALIDATE_IP)) {
                     $checks[] = ['id' => 'ad_name', 'level' => 'warning', 'fix' => false, 'message' => sprintf(
-                        L10n::t('%s uses Active Directory but its proxy has no DNS name: Kerberos needs clients to use the proxy by name. Use a shared address with a DNS name (Settings tab).'),
+                        L10n::t('%s uses Active Directory but its proxy has no DNS name: Kerberos needs clients to use the proxy by name. Use a shared address with a DNS name (Objects > Explicit proxy addresses).'),
                         (string)$net->interface)];
                 }
             }
         }
         if (!empty($auth_nets)) {
             if (trim((string)$mdl->auth->realm) === '') {
-                $add('ad_realm', 'error', 'Active Directory: no realm (Settings tab). Explicit clients of the networks set to Active Directory are refused.');
+                $add('ad_realm', 'error', 'Active Directory: no realm (Settings > Active Directory). Explicit clients of the networks set to Active Directory are refused.');
             }
             if (!is_file(Generator::KEYTAB)) {
-                $add('ad_keytab', 'error', 'Active Directory: no keytab (Settings tab > Upload). It is not part of config.xml backups: upload it again after a reinstall. Explicit clients of the networks set to Active Directory are refused.');
+                $add('ad_keytab', 'error', 'Active Directory: no keytab (Settings > Active Directory: join the domain or upload a keytab). It is not part of config.xml backups: join or upload again after a reinstall. Explicit clients of the networks set to Active Directory are refused.');
             }
         }
         if ($proxy === null) {

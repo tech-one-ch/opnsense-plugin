@@ -2,7 +2,7 @@
 
 # User guide — Proxy Policies (OPNsense plugin)
 
-**Proxy** menu (version 0.4.0, package `os-proxypolicies`). The GUI is in French when the user's OPNsense language is
+**Proxy** menu (package `os-proxypolicies`). The GUI is in French when the user's OPNsense language is
 French, in English otherwise. Technical details: [README.md](README.md).
 
 Nothing takes effect until you press **Apply** (orange "not applied yet" banner on every page). Apply checks the whole

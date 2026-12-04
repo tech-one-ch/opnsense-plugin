@@ -39,7 +39,8 @@ for f in "$DIR"/*.pkg; do
   [ -s "$WORK/notes.md" ] || echo "See CHANGELOG.md." > "$WORK/notes.md"
   {
     echo
-    echo "Install: add the Tech-One repository once (\`pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg\`),"
+    echo "Install: add the Tech-One repository once (the README explains each command):"
+    echo "\`pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg && pkg update -f -r TechOne && pkg install -fy -r TechOne techone-repo\`,"
     echo "then System > Firmware > Plugins. The attached package can also be installed with \`pkg add\`."
   } >> "$WORK/notes.md"
   cp "$f" "$WORK/"

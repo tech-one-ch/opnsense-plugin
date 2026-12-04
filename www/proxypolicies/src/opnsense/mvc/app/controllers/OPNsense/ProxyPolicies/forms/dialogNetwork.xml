@@ -71,7 +71,7 @@
         <id>network.wpad</id>
         <label>Publish the proxy with WPAD</label>
         <type>checkbox</type>
-        <help>Explicit / Both, with "Manage the PAC file" (Settings). On Apply, the plugin gives the address of the PAC file to the DHCP clients of this network (DHCP option 252, dnsmasq) and opens TCP port 80 from this network to the firewall for wpad.dat only (the web GUI stays closed). Browsers set to "detect the proxy automatically" then use the explicit proxy without any manual setting.</help>
+        <help>Explicit / Both, with "Manage the PAC file" (Settings). On Apply, the plugin gives the address of the PAC file to the DHCP clients of this network (DHCP option 252, dnsmasq) and opens the port of the WPAD web server of the plugin (Settings > General, 8008 by default) from this network to the firewall, for the PAC file only (the web GUI stays closed). Browsers set to "detect the proxy automatically" then use the explicit proxy without any manual setting.</help>
         <grid_view>
             <type>boolean</type>
             <formatter>boolean</formatter>

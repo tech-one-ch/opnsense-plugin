@@ -267,7 +267,7 @@
                 <macs type="CSVListField">
                     <MaskPerItem>Y</MaskPerItem>
                     <Mask>/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/</Mask>
-                    <ValidationMessage>Each entry must be a MAC address, e.g. bc:24:11:1f:82:e3.</ValidationMessage>
+                    <ValidationMessage>Each entry must be a MAC address, e.g. 00:00:5e:00:53:01.</ValidationMessage>
                 </macs>
                 <dhcp_hosts type="ModelRelationField">
                     <Model>

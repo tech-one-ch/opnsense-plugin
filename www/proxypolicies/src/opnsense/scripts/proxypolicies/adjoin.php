@@ -29,6 +29,8 @@ use OPNsense\ProxyPolicies\ProxyPolicies;
 const REQ_DIR = '/var/proxypolicies/adjoin';
 const STATE = '/var/proxypolicies/adjoin.json';
 const MSKTUTIL = '/usr/local/sbin/msktutil';
+// set when the computer password changed, removed once Squid was reloaded with the new keytab
+const RELOAD_FLAG = '/var/proxypolicies/keytab.reload';
 
 $steps = [];
 
@@ -347,25 +349,40 @@ switch ($mode) {
         clearstatcache(true, Generator::KEYTAB);
         if ($rc == 0) {
             if ($before !== @md5_file(Generator::KEYTAB)) {
-                // new password: the Kerberos helpers of Squid keep the old keytab in memory until a reload
                 $state['rotated'] = date('Y-m-d H:i');
                 file_put_contents(STATE, json_encode($state));
-                $apply = Generator::apply();
-                if (($apply['status'] ?? '') === 'ok') {
-                    run($env, '/usr/local/sbin/configctl proxy reload');
-                    // applied now: record the new keytab stamp so that the GUI shows no pending change
-                    $applied = ProxyPolicies::applied();
-                    if ($applied !== null) {
-                        clearstatcache(true, Generator::KEYTAB);
-                        $applied['keytab'] = filemtime(Generator::KEYTAB) . ' ' . filesize(Generator::KEYTAB) . "\n";
-                        Generator::writeFile(ProxyPolicies::APPLIED, json_encode($applied));
-                    }
-                }
-                syslog(LOG_NOTICE, 'proxypolicies: computer account password changed, Squid reloaded');
+                // new password: the Kerberos helpers of Squid keep the old keytab in memory until a reload
+                touch(RELOAD_FLAG);
+                syslog(LOG_NOTICE, 'proxypolicies: computer account password changed');
             }
             syslog(LOG_NOTICE, 'proxypolicies: computer account password check done');
         } else {
             syslog(LOG_ERR, 'proxypolicies: computer account password change failed: ' . str_replace("\n", ' | ', $out));
+        }
+        // Reload Squid for the new keytab: now, or again on the next run when an earlier reload failed. Only the
+        // keytab changed: nothing is generated here (the saved settings may hold changes that were never applied).
+        if (is_file(RELOAD_FLAG)) {
+            list($rrc, $rout) = run($env, '/usr/local/sbin/configctl proxy reload');
+            if ($rrc == 0 && stripos($rout, 'error') === false && stripos($rout, 'failed') === false) {
+                // record the new keytab stamp where the last Apply left one, so that the GUI shows no pending change
+                $lock = Generator::lock();
+                clearstatcache(true, Generator::KEYTAB);
+                $stamp = filemtime(Generator::KEYTAB) . ' ' . filesize(Generator::KEYTAB) . "\n";
+                $file = Generator::LIST_DIR . '/keytab.stamp';
+                $applied = ProxyPolicies::applied();
+                // only when the last Apply already used a keytab ("none": a keytab that still waits for Apply)
+                if (is_file($file) && trim((string)file_get_contents($file)) !== 'none' && $applied !== null) {
+                    Generator::writeFile($file, $stamp);
+                    $applied['keytab'] = $stamp;
+                    Generator::writeFile(ProxyPolicies::APPLIED, json_encode($applied));
+                }
+                Generator::unlock($lock);
+                @unlink(RELOAD_FLAG);
+                syslog(LOG_NOTICE, 'proxypolicies: Squid reloaded with the new keytab');
+            } else {
+                syslog(LOG_ERR, 'proxypolicies: Squid reload for the new keytab failed (retried on the next check): '
+                    . str_replace("\n", ' | ', $rout));
+            }
         }
         step($rc == 0, 'msktutil ' . $verb, $out);
         finish($rc == 0);

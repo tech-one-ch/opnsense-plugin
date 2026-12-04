@@ -257,7 +257,7 @@
                 </select>
                 <p class="text-muted"><small>{{ lang._('A shared address (Objects > Explicit proxy addresses) gives one proxy name to several networks, as Active Directory single sign-on needs.') }}</small></p>
                 <div class="checkbox"><label><input type="checkbox" id="wiz_wpad"> {{ lang._('Publish the proxy with WPAD') }}</label></div>
-                <p class="text-muted"><small>{{ lang._('Browsers set to "detect the proxy automatically" find the proxy alone (DHCP option 252 and the PAC file, port 80 of the firewall opened for wpad.dat only).') }}</small></p>
+                <p class="text-muted"><small>{{ lang._('Browsers set to "detect the proxy automatically" find the proxy alone (DHCP option 252 and the PAC file, served by the small web server of the plugin).') }}</small></p>
             </div>
         </div>
 

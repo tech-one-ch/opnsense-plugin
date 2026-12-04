@@ -2,7 +2,6 @@
 
 namespace OPNsense\ProxyPolicies\Api;
 
-use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Config;
 use OPNsense\ProxyPolicies\Categories;
 use OPNsense\ProxyPolicies\L10n;
@@ -10,10 +9,8 @@ use OPNsense\ProxyPolicies\L10n;
 /**
  * Setup wizard: one network with its policy (and its rule, domain lists of categories) created in one save.
  */
-class WizardController extends ApiMutableModelControllerBase
+class WizardController extends ModelControllerBase
 {
-    protected static $internalModelName = 'proxypolicies';
-    protected static $internalModelClass = '\OPNsense\ProxyPolicies\ProxyPolicies';
 
     const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 

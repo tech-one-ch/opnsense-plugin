@@ -2,7 +2,7 @@
 
 # Guide d'utilisation — Proxy Policies (plugin OPNsense)
 
-Menu **Proxy** (version 0.4.0, paquet `os-proxypolicies`). L'interface est en français si la langue OPNsense de l'utilisateur est le français,
+Menu **Proxy** (paquet `os-proxypolicies`). L'interface est en français si la langue OPNsense de l'utilisateur est le français,
 sinon en anglais. Détails techniques : [README.fr.md](README.fr.md).
 
 Rien n'est appliqué tant qu'on n'a pas cliqué sur **Appliquer** (bandeau orange « non appliqué » sur chaque page). L'Apply

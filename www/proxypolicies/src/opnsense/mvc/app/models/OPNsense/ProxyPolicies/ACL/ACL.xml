@@ -17,15 +17,55 @@
             <pattern>ui/proxypolicies/index/rules*</pattern>
             <pattern>ui/proxypolicies/index/objects*</pattern>
             <pattern>ui/proxypolicies/index/wizard*</pattern>
-            <!-- per-item endpoints only: settings/get and settings/set (general, block page, Active Directory) need the full privilege -->
-            <pattern>api/proxypolicies/settings/search_*</pattern>
-            <pattern>api/proxypolicies/settings/get_*</pattern>
-            <pattern>api/proxypolicies/settings/set_*</pattern>
-            <pattern>api/proxypolicies/settings/add_*</pattern>
-            <pattern>api/proxypolicies/settings/del_*</pattern>
-            <pattern>api/proxypolicies/settings/toggle_*</pattern>
-            <pattern>api/proxypolicies/categories/*</pattern>
-            <pattern>api/proxypolicies/wizard/*</pattern>
+            <!-- per-item endpoints only: settings/get and settings/set (general, block page, Active Directory) need the
+                 full privilege. One pattern per item: "*" also matches nothing, and the router reads "set_" as "set",
+                 so a pattern like settings/set_* would open settings/set (SettingsController checks it as well) -->
+            <pattern>api/proxypolicies/settings/search_network*</pattern>
+            <pattern>api/proxypolicies/settings/get_network*</pattern>
+            <pattern>api/proxypolicies/settings/add_network*</pattern>
+            <pattern>api/proxypolicies/settings/set_network*</pattern>
+            <pattern>api/proxypolicies/settings/del_network*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_network*</pattern>
+            <pattern>api/proxypolicies/settings/search_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/get_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/add_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/set_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/del_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_bypass*</pattern>
+            <pattern>api/proxypolicies/settings/search_client*</pattern>
+            <pattern>api/proxypolicies/settings/get_client*</pattern>
+            <pattern>api/proxypolicies/settings/add_client*</pattern>
+            <pattern>api/proxypolicies/settings/set_client*</pattern>
+            <pattern>api/proxypolicies/settings/del_client*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_client*</pattern>
+            <pattern>api/proxypolicies/settings/search_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/get_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/add_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/set_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/del_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_domain_list*</pattern>
+            <pattern>api/proxypolicies/settings/search_address*</pattern>
+            <pattern>api/proxypolicies/settings/get_address*</pattern>
+            <pattern>api/proxypolicies/settings/add_address*</pattern>
+            <pattern>api/proxypolicies/settings/set_address*</pattern>
+            <pattern>api/proxypolicies/settings/del_address*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_address*</pattern>
+            <pattern>api/proxypolicies/settings/search_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/get_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/add_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/set_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/del_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_schedule*</pattern>
+            <pattern>api/proxypolicies/settings/search_rule*</pattern>
+            <pattern>api/proxypolicies/settings/get_rule*</pattern>
+            <pattern>api/proxypolicies/settings/add_rule*</pattern>
+            <pattern>api/proxypolicies/settings/set_rule*</pattern>
+            <pattern>api/proxypolicies/settings/del_rule*</pattern>
+            <pattern>api/proxypolicies/settings/toggle_rule*</pattern>
+            <pattern>api/proxypolicies/settings/add_to_list*</pattern>
+            <pattern>api/proxypolicies/categories/list</pattern>
+            <pattern>api/proxypolicies/categories/add</pattern>
+            <pattern>api/proxypolicies/wizard/apply</pattern>
             <pattern>api/proxypolicies/service/reconfigure</pattern>
             <pattern>api/proxypolicies/service/status</pattern>
             <pattern>api/proxypolicies/service/stats</pattern>

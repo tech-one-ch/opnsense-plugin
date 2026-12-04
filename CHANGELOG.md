@@ -4,6 +4,22 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.3 (2026-12-04)
+- Security: the "policy" privilege could reach the general, block page and Active Directory settings by calling
+  `settings/get_` or `settings/set_` (the fix of 0.4.1 was incomplete). The privilege now lists each per-item
+  endpoint, and the two whole-model endpoints check the full privilege themselves. The same two endpoints were
+  also reachable through the wizard and categories controllers (`wizard/get`, `categories/set`...): every
+  controller bound to the model now shares that check, and the privilege only lists `wizard/apply`,
+  `categories/list` and `categories/add`.
+- Fix: the daily computer password change no longer generates the Squid configuration (it applied saved settings
+  that were never applied, without the firewall rules). It only reloads Squid for the new keytab, and tries again
+  on the next daily check when that reload fails.
+- The example MAC address in a validation message is now one reserved for documentation.
+- Texts: the generated configuration names the Proxy menu, the WPAD help names the port of the WPAD web server
+  (8008 by default, not 80), the messages name the pages (Settings > General, Settings > Active Directory, Objects >
+  Explicit proxy addresses) instead of the tabs of the former single page. French translation added for two
+  Active Directory messages.
+
 ### 0.5.2 (2026-12-04)
 - Fix for OPNsense 26.7.10, which removed the legacy `mwexec()` function: the boot hook (start of the WPAD web
   server) and the address change hook (reload of Squid) failed with "Call to undefined function mwexec()". They
