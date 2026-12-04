@@ -16,7 +16,7 @@ sign-on, WPAD/PAC publication, temporary access, logs and reports.
 - OPNsense 26.7 with `os-squid` (package dependency). IPv4 only.
 - A certificate authority selected in the plugin settings when transparent HTTPS is used (Squid needs one for an
   ssl-bump listener even though nothing is decrypted; never install it on clients).
-- For Active Directory: a Kerberos service keytab for `HTTP/<proxy DNS name>` and clients that reach the proxy by that name.
+- For Active Directory: an account allowed to add a computer to the domain (join, recommended) or a Kerberos service keytab for `HTTP/<proxy DNS name>`, and clients that reach the proxy by that name.
 
 ## Configuration model
 Stored in `config.xml` under `//OPNsense/proxypolicies` (model version 0.4.0), so it is part of the OPNsense backups.
@@ -98,6 +98,14 @@ WPAD server (`Wpad.php`, `scripts/proxypolicies/wpad.sh`, service `proxypolicies
 rule. WPAD through DNS (port 80) is not supported.
 
 **Active Directory / Kerberos** (explicit clients only):
+- **Join** (0.5.0, `scripts/proxypolicies/adjoin.php`, `msktutil`, a dependency of the package): with an account
+  allowed to add computers, the firewall creates its computer account (`--computer-name`, default the host name,
+  optional `--base` OU), the service principals `HTTP/<every DNS name of the explicit proxy>`, AES keys only, and the
+  keytab. Before: refused when the computer name is an account of another machine or a service name belongs to
+  another account (LDAP search with the user's ticket). After: `kinit -k` as `NAME$` and `kvno -k` of the service.
+  Every step uses one domain controller (settings, else DNS SRV). The credentials go to configd in a root-only file
+  deleted at once; the password reaches `kinit` through a pipe only. Daily cron `adrotate` (`msktutil auto-update`:
+  new password after 30 days, previous keys kept). `ad_leave` deletes the computer account and the keytab.
 - Keytab uploaded in the GUI to `/usr/local/etc/squid/proxypolicies.keytab` (mode 640, root:squid). The GUI shows only
   principals and kvno. "Test" runs `kinit -k`, `kvno` and a group lookup with the saved settings.
 - Generated `proxypolicies/krb5.conf` used by the helpers only (`/etc/krb5.conf` is never touched),
@@ -168,7 +176,7 @@ copies of the files that differed: delete them.
 | Controller | Endpoints |
 |---|---|
 | `settings` | `get`, `set`; `{search,get,add,set,del,toggle}_{network,rule,bypass,client,domain_list,schedule,address}`; `add_to_list` (POST `list`, `entries`) |
-| `service` | `reconfigure` (POST, Apply), `status`, `fix` (POST), `show` (generated files), `osquid`, `create_ca`, `log`, `learned`, `stats`, `test` (POST `client`, `url`, `mode`, optional AD user), `lists`, `fetch` (POST), `keytab`, `keytab_upload` (POST, base64), `kerberos_test` (POST) |
+| `service` | `reconfigure` (POST, Apply), `status`, `fix` (POST), `show` (generated files), `osquid`, `create_ca`, `log`, `learned`, `stats`, `test` (POST `client`, `url`, `mode`, optional AD user), `lists`, `fetch` (POST), `keytab`, `keytab_upload` (POST, base64), `kerberos_test` (POST), `ad_status`, `ad_join` / `ad_leave` (POST `user`, `password`) |
 | `log` | `tail`, `active` (open connections) |
 | `reports` | `get` |
 | `temp` | `search`, `add`, `del` |

@@ -97,5 +97,7 @@ function proxypolicies_cron()
     $jobs[]['autocron'] = ['/usr/local/sbin/configctl proxypolicies fetch', '17'];
     // expired temporary access grants (the helper already ignores them): keep the list short
     $jobs[]['autocron'] = ['/usr/local/sbin/configctl proxypolicies temp purge', '23'];
+    // joined computer: change its password when due (msktutil auto-update: every 30 days, checked daily)
+    $jobs[]['autocron'] = ['/usr/local/sbin/configctl proxypolicies adrotate', '41', '4'];
     return $jobs;
 }

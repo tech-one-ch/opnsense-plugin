@@ -1057,6 +1057,11 @@ class Generator
                 $this->add("http_access deny proxypolicies_explicit sacl_auth_src{$excond} {$t}");
             } else {
                 $this->files['krb5.conf'] = self::krb5Conf($ad);
+                // the Kerberos helpers keep the keytab in memory: a new keytab (join, upload, password change) must
+                // count as a change, so that Apply reloads Squid. Date and size only, never the content.
+                clearstatcache(true, self::KEYTAB);
+                $this->files['keytab.stamp'] = is_file(self::KEYTAB)
+                    ? filemtime(self::KEYTAB) . ' ' . filesize(self::KEYTAB) . "\n" : "none\n";
                 $env = '/usr/bin/env KRB5_CONFIG=' . self::KRB5_CONF . ' KRB5_KTNAME=FILE:' . self::KEYTAB;
                 // -r: user name without the realm (jdoe, not jdoe@REALM); GSS_C_NO_NAME: any principal of the keytab
                 $this->add("auth_param negotiate program {$env} " . self::NEGOTIATE_HELPER . ' -r -s GSS_C_NO_NAME');
@@ -1646,7 +1651,9 @@ class Generator
         exec('/usr/bin/timeout 10 /usr/local/bin/klist -k ' . escapeshellarg('FILE:' . $file) . ' 2>/dev/null', $out);
         $res = [];
         foreach ($out as $line) {
-            if (preg_match('/^\s*(\d+)\s+(\S+@\S+)\s*$/', $line, $m) && !isset($res[$m[2]])) {
+            // several key versions of a principal (computer password changed, old keys kept): the newest one
+            if (preg_match('/^\s*(\d+)\s+(\S+@\S+)\s*$/', $line, $m)
+                && (!isset($res[$m[2]]) || (int)$m[1] > $res[$m[2]]['kvno'])) {
                 $res[$m[2]] = ['principal' => $m[2], 'kvno' => (int)$m[1]];
             }
         }
@@ -1678,10 +1685,19 @@ class Generator
             $steps[] = ['ok' => false, 'text' => L10n::t('No keytab: upload the keytab of the service account.'), 'detail' => ''];
             return $done($steps);
         }
-        $principal = $principals[0]['principal'];
+        // joined computer (keytab of msktutil): authenticate as the computer account NAME$, the HTTP/... entries are
+        // service principals only; uploaded keytab of a service account: its (first) principal
+        $entry = $principals[0];
+        foreach ($principals as $p) {
+            if (preg_match('/\$@/', $p['principal'])) {
+                $entry = $p;
+                break;
+            }
+        }
+        $principal = $entry['principal'];
         $realm_ok = substr($principal, -strlen('@' . $ad['realm'])) === '@' . $ad['realm'];
         $steps[] = ['ok' => $realm_ok, 'text' => sprintf(L10n::t('Keytab principal: %s (key version %d).'), $principal,
-            $principals[0]['kvno']), 'detail' => $realm_ok ? '' : sprintf(L10n::t('Its realm is not %s.'), $ad['realm'])];
+            $entry['kvno']), 'detail' => $realm_ok ? '' : sprintf(L10n::t('Its realm is not %s.'), $ad['realm'])];
         $conf = tempnam('/tmp', 'sacl_krb5');
         $cc = tempnam('/tmp', 'sacl_cc');
         file_put_contents($conf, self::krb5Conf($ad));

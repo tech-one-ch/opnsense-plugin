@@ -109,7 +109,7 @@ class ServiceController extends ApiControllerBase
         @chmod(dirname(ProxyPolicies::APPLIED), 0755);
         Generator::writeFile(ProxyPolicies::APPLIED, json_encode([
             'version' => (string)$mdl->getVersion(), 'time' => time(), 'pf' => $mdl->pfPlan(),
-            'hash' => self::stateHash($mdl, $gen),
+            'hash' => self::stateHash($mdl, $gen), 'keytab' => $gen['files']['keytab.stamp'] ?? '',
         ]));
 
         $squid_running = is_file('/var/run/squid/squid.pid');
@@ -145,6 +145,9 @@ class ServiceController extends ApiControllerBase
     private static function stateHash(ProxyPolicies $mdl, array $gen)
     {
         $files = $gen['files'];
+        // the keytab stamp is compared on its own (applied.json "keytab"): a password change by the daily job is
+        // applied and reloaded by the job itself and must not show as a pending change
+        unset($files['keytab.stamp']);
         ksort($files);
         $msgs = [];
         return sha1(json_encode([
@@ -350,7 +353,8 @@ class ServiceController extends ApiControllerBase
                 'bypasses' => $count($mdl->bypasses->bypass),
             ],
             // never applied with this version, or anything Apply produces differs from the last Apply
-            'pending' => $applied === null || ($applied['hash'] ?? '') !== self::stateHash($mdl, $gen),
+            'pending' => $applied === null || ($applied['hash'] ?? '') !== self::stateHash($mdl, $gen)
+                || ($applied['keytab'] ?? '') !== ($gen['files']['keytab.stamp'] ?? ''),
             'applied' => $applied !== null ? date('Y-m-d H:i', (int)$applied['time']) : '',
             'warnings' => array_merge(array_map([L10n::class, 't'], $gen['warnings']), array_map(function ($e) {
                 return sprintf(L10n::t('Alias entry ignored (only IP addresses and networks can be used): %s'), $e);
@@ -584,6 +588,56 @@ class ServiceController extends ApiControllerBase
         }
         rename($tmp, Generator::KEYTAB);
         return ['status' => 'ok', 'principals' => $principals];
+    }
+
+    /**
+     * Active Directory, computer account (msktutil): joined computer, its keytab principals, DNS names of the proxy.
+     */
+    public function adStatusAction()
+    {
+        $res = json_decode(trim((new Backend())->configdRun('proxypolicies adstatus')), true);
+        return is_array($res) ? $res : ['status' => 'failed', 'message' => 'no answer from configd'];
+    }
+
+    /**
+     * Active Directory: join the domain (POST user, password) or leave it (same, deletes the computer account).
+     * The credentials go to the backend in a file readable by root only, deleted by the backend at once; they are
+     * never stored, logged or passed on a command line.
+     */
+    public function adJoinAction()
+    {
+        return $this->adRun('adjoin');
+    }
+
+    public function adLeaveAction()
+    {
+        return $this->adRun('adleave');
+    }
+
+    private function adRun($action)
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $user = trim((string)$this->request->getPost('user'));
+        $password = (string)$this->request->getPost('password');
+        if ($user === '' || $password === '') {
+            return ['status' => 'failed', 'message' => L10n::t('Enter the user name and the password.')];
+        }
+        $dir = '/var/proxypolicies/adjoin';
+        $umask = umask(0077);
+        @mkdir($dir, 0700, true);
+        $file = $dir . '/' . bin2hex(random_bytes(12)) . '.json';
+        $written = file_put_contents($file, json_encode(['user' => $user, 'password' => $password, 'fr' => L10n::isFrench()]));
+        umask($umask);
+        unset($password);
+        if ($written === false) {
+            return ['status' => 'failed', 'message' => 'cannot write the request'];
+        }
+        $res = json_decode(trim((new Backend())->configdpRun("proxypolicies {$action}", [$file], false, 300)), true);
+        // the backend deletes the request; never leave it behind (configd error, timeout)
+        @unlink($file);
+        return is_array($res) ? $res : ['status' => 'failed', 'message' => 'no answer from configd'];
     }
 
     /**

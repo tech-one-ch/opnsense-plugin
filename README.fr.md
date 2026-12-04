@@ -7,7 +7,7 @@ Plugins pour [OPNsense](https://opnsense.org/) maintenus par Tech-One. Ce n'est 
 | Plugin | Paquet | Version | Description |
 |---|---|---|---|
 | Amorçage du dépôt (`vendor/techone-repo`) | `techone-repo` | 0.2.0 | Ajoute le dépôt de paquets signé Tech-One à un firewall |
-| [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.4.2 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
+| [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.5.0 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
 
 ## Organisation
 Le dépôt suit l'organisation de l'arborescence officielle [opnsense/plugins](https://github.com/opnsense/plugins) :
@@ -55,7 +55,7 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   déployé (Pages demande un repo public avec le plan gratuit).
 - **Releases** (`tools/release.sh`, après chaque publication) : une release GitHub par nouvelle version de paquet,
   tag `<plugin>-v<version>` (ex. `proxypolicies-v0.4.2`, `techone-repo-v0.2.0`), titre et notes repris de
-  CHANGELOG.md, le paquet et son SHA-256 joints. Une release existante n'est jamais modifiée ; aucune n'est marquée « Latest ».
+  CHANGELOG.md, le paquet et son SHA-256 joints. Une release existante n'est jamais modifiée ; aucune n'est marquée « Latest » (les versions 0.x sont des pre-releases).
 - **Clés de signature** : clés publiques dans `keys/`, leurs empreintes dans `vendor/techone-repo`
   (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
   changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de

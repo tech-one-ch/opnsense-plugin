@@ -16,7 +16,7 @@ l'authentification unique Active Directory, la publication WPAD/PAC, les accès 
 - OPNsense 26.7 avec `os-squid` (dépendance du paquet). IPv4 uniquement.
 - Une autorité de certification choisie dans les réglages du plugin quand le HTTPS transparent est utilisé (Squid en a
   besoin pour un listener ssl-bump même si rien n'est déchiffré ; ne jamais l'installer sur les clients).
-- Pour Active Directory : un keytab de service Kerberos pour `HTTP/<nom DNS du proxy>` et des clients qui joignent le proxy par ce nom.
+- Pour Active Directory : un compte autorisé à ajouter un ordinateur au domaine (jonction, recommandé) ou un keytab de service Kerberos pour `HTTP/<nom DNS du proxy>`, et des clients qui joignent le proxy par ce nom.
 
 ## Modèle de configuration
 Stocké dans `config.xml` sous `//OPNsense/proxypolicies` (version du modèle 0.4.0), il fait donc partie des sauvegardes
@@ -105,6 +105,15 @@ lorsqu'elles diffèrent. Serveur WPAD facultatif (`Wpad.php`, `scripts/proxypoli
 pris en charge.
 
 **Active Directory / Kerberos** (clients explicites uniquement) :
+- **Jonction** (0.5.0, `scripts/proxypolicies/adjoin.php`, `msktutil`, une dépendance du paquet) : avec un compte
+  autorisé à ajouter des ordinateurs, le firewall crée son compte ordinateur (`--computer-name`, par défaut le nom
+  d'hôte, `--base` OU facultatif), les principaux de service `HTTP/<chaque nom DNS du proxy explicite>`, clés AES
+  uniquement, et le keytab. Avant : refus si le nom d'ordinateur est le compte d'une autre machine ou si un nom de
+  service appartient à un autre compte (recherche LDAP avec le ticket de l'utilisateur). Après : `kinit -k` en tant
+  que `NOM$` et `kvno -k` du service. Toutes les étapes utilisent un seul contrôleur de domaine (réglages, sinon DNS
+  SRV). Les identifiants vont à configd dans un fichier lisible par root seul, supprimé aussitôt ; le mot de passe
+  n'atteint `kinit` que par un pipe. Cron quotidien `adrotate` (`msktutil auto-update` : nouveau mot de passe après
+  30 jours, clés précédentes conservées). `ad_leave` supprime le compte ordinateur et le keytab.
 - Keytab envoyé dans l'interface vers `/usr/local/etc/squid/proxypolicies.keytab` (mode 640, root:squid). L'interface
   n'affiche que les principaux et le kvno. « Tester » lance `kinit -k`, `kvno` et une recherche de groupe avec les
   réglages enregistrés.
@@ -184,7 +193,7 @@ paquet laisse des copies `.pkgsave` des fichiers qui différaient : supprimez-le
 | Contrôleur | Points d'accès |
 |---|---|
 | `settings` | `get`, `set` ; `{search,get,add,set,del,toggle}_{network,rule,bypass,client,domain_list,schedule,address}` ; `add_to_list` (POST `list`, `entries`) |
-| `service` | `reconfigure` (POST, Appliquer), `status`, `fix` (POST), `show` (fichiers générés), `osquid`, `create_ca`, `log`, `learned`, `stats`, `test` (POST `client`, `url`, `mode`, utilisateur AD facultatif), `lists`, `fetch` (POST), `keytab`, `keytab_upload` (POST, base64), `kerberos_test` (POST) |
+| `service` | `reconfigure` (POST, Appliquer), `status`, `fix` (POST), `show` (fichiers générés), `osquid`, `create_ca`, `log`, `learned`, `stats`, `test` (POST `client`, `url`, `mode`, utilisateur AD facultatif), `lists`, `fetch` (POST), `keytab`, `keytab_upload` (POST, base64), `kerberos_test` (POST), `ad_status`, `ad_join` / `ad_leave` (POST `user`, `password`) |
 | `log` | `tail`, `active` (connexions ouvertes) |
 | `reports` | `get` |
 | `temp` | `search`, `add`, `del` |

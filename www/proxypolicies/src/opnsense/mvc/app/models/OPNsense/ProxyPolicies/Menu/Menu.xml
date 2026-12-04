@@ -1,5 +1,5 @@
 <menu>
-    <Proxy VisibleName="Proxy" cssClass="fa fa-shield fa-fw" order="45">
+    <Proxy VisibleName="Proxy" cssClass="fa fa-shield" order="45">
         <Dashboard order="10" VisibleName="Dashboard" url="/ui/proxypolicies/"/>
         <Networks order="20" VisibleName="Networks" url="/ui/proxypolicies/index/networks"/>
         <Rules order="30" VisibleName="Rules" url="/ui/proxypolicies/index/rules"/>
