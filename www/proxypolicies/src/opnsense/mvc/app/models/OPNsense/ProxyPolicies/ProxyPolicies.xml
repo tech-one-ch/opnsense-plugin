@@ -21,15 +21,15 @@
                 <Required>Y</Required>
             </block_page>
             <block_title type="TextField">
-                <Mask>/^.{0,120}$/u</Mask>
+                <Mask>/^.{0,120}$/Du</Mask>
                 <ValidationMessage>Title: 120 characters maximum.</ValidationMessage>
             </block_title>
             <block_message type="TextField">
-                <Mask>/^.{0,2000}$/us</Mask>
+                <Mask>/^.{0,2000}$/Dus</Mask>
                 <ValidationMessage>Message: 2000 characters maximum.</ValidationMessage>
             </block_message>
             <block_contact type="TextField">
-                <Mask>/^.{0,300}$/us</Mask>
+                <Mask>/^.{0,300}$/Dus</Mask>
                 <ValidationMessage>Contact: 300 characters maximum.</ValidationMessage>
             </block_contact>
             <ca type="CertificateField">
@@ -55,12 +55,12 @@
         </general>
         <auth>
             <realm type="TextField">
-                <Mask>/^([A-Z0-9]([A-Z0-9\-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$/</Mask>
+                <Mask>/^([A-Z0-9]([A-Z0-9\-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$/D</Mask>
                 <ValidationMessage>Realm: the Active Directory domain in capital letters, e.g. EXAMPLE.LOCAL.</ValidationMessage>
             </realm>
             <kdcs type="CSVListField">
                 <MaskPerItem>Y</MaskPerItem>
-                <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$/</Mask>
+                <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$/D</Mask>
                 <ValidationMessage>Domain controllers: DNS names or IPv4 addresses, separated by commas.</ValidationMessage>
             </kdcs>
             <group_ttl type="IntegerField">
@@ -71,11 +71,11 @@
                 <ValidationMessage>Group cache: 1 to 1440 minutes.</ValidationMessage>
             </group_ttl>
             <join_computer type="TextField">
-                <Mask>/^[A-Za-z0-9][A-Za-z0-9\-]{0,14}$/</Mask>
+                <Mask>/^[A-Za-z0-9][A-Za-z0-9\-]{0,14}$/D</Mask>
                 <ValidationMessage>Computer name: 1 to 15 letters, digits or dashes.</ValidationMessage>
             </join_computer>
             <join_ou type="TextField">
-                <Mask>/^([A-Za-z]+=[^,=\r\n"]+)(,[A-Za-z]+=[^,=\r\n"]+)*$/</Mask>
+                <Mask>/^([A-Za-z]+=[^,=\r\n"]+)(,[A-Za-z]+=[^,=\r\n"]+)*$/D</Mask>
                 <ValidationMessage>Organizational unit: an LDAP name such as OU=Firewalls or OU=Firewalls,OU=Servers.</ValidationMessage>
             </join_ou>
             <join_rotate type="BooleanField">
@@ -205,7 +205,7 @@
                 </method>
                 <destination type="CSVListField">
                     <MaskPerItem>Y</MaskPerItem>
-                    <Mask>/^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?|\.?([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)$/</Mask>
+                    <Mask>/^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?|\.?([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)$/D</Mask>
                     <ValidationMessage>Each destination must be an IPv4 address, a network (CIDR), a host name (server.example.com) or a domain with a leading dot (.example.com).</ValidationMessage>
                 </destination>
                 <domainlists type="ModelRelationField">
@@ -236,7 +236,7 @@
                     <Default>443</Default>
                     <Required>Y</Required>
                     <MaskPerItem>Y</MaskPerItem>
-                    <Mask>/^([1-9][0-9]{0,4})(-[1-9][0-9]{0,4})?$/</Mask>
+                    <Mask>/^([1-9][0-9]{0,4})(-[1-9][0-9]{0,4})?$/D</Mask>
                     <ValidationMessage>Ports: numbers or ranges, e.g. 443 or 8000-8080.</ValidationMessage>
                 </ports>
                 <description type="DescriptionField"/>
@@ -250,7 +250,7 @@
                 </enabled>
                 <name type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/D</Mask>
                     <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
                     <Constraints>
                         <check001>
@@ -261,12 +261,12 @@
                 </name>
                 <networks type="CSVListField">
                     <MaskPerItem>Y</MaskPerItem>
-                    <Mask>/^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?$|^[0-9a-fA-F:]+(\/([0-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?$/</Mask>
+                    <Mask>/^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\/(3[0-2]|[12]?[0-9]))?$|^[0-9a-fA-F:]+(\/([0-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?$/D</Mask>
                     <ValidationMessage>Each entry must be an IP address or a network in CIDR notation (e.g. 192.168.10.10 or 192.168.10.0/24).</ValidationMessage>
                 </networks>
                 <macs type="CSVListField">
                     <MaskPerItem>Y</MaskPerItem>
-                    <Mask>/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/</Mask>
+                    <Mask>/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/D</Mask>
                     <ValidationMessage>Each entry must be a MAC address, e.g. 00:00:5e:00:53:01.</ValidationMessage>
                 </macs>
                 <dhcp_hosts type="ModelRelationField">
@@ -304,7 +304,7 @@
                 </enabled>
                 <name type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/D</Mask>
                     <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
                     <Constraints>
                         <check001>
@@ -315,7 +315,7 @@
                 </name>
                 <domains type="TextField"/>
                 <url type="TextField">
-                    <Mask>/^https?:\/\/[^\s"'&lt;&gt;]{3,1000}$/</Mask>
+                    <Mask>/^https?:\/\/[^\s"'&lt;&gt;]{3,1000}$/D</Mask>
                     <ValidationMessage>Enter an http:// or https:// URL.</ValidationMessage>
                 </url>
                 <refresh type="IntegerField">
@@ -340,7 +340,7 @@
                 </enabled>
                 <name type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/D</Mask>
                     <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
                     <Constraints>
                         <check001>
@@ -358,7 +358,7 @@
                     <Required>Y</Required>
                 </port>
                 <fqdn type="TextField">
-                    <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/</Mask>
+                    <Mask>/^([a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/D</Mask>
                     <ValidationMessage>Enter a full DNS name, e.g. proxy.example.local.</ValidationMessage>
                 </fqdn>
                 <description type="DescriptionField"/>
@@ -372,7 +372,7 @@
                 </enabled>
                 <name type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/</Mask>
+                    <Mask>/^[a-zA-Z0-9_\-]{1,64}$/D</Mask>
                     <ValidationMessage>Name: letters, digits, "_" and "-" only (max 64).</ValidationMessage>
                     <Constraints>
                         <check001>
@@ -398,13 +398,13 @@
                 <start type="TextField">
                     <Required>Y</Required>
                     <Default>08:00</Default>
-                    <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask>
+                    <Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/D</Mask>
                     <ValidationMessage>Time as HH:MM, e.g. 08:00.</ValidationMessage>
                 </start>
                 <end type="TextField">
                     <Required>Y</Required>
                     <Default>18:00</Default>
-                    <Mask>/^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/</Mask>
+                    <Mask>/^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/D</Mask>
                     <ValidationMessage>Time as HH:MM, e.g. 18:00 (24:00 = end of the day).</ValidationMessage>
                 </end>
                 <description type="DescriptionField"/>
@@ -485,7 +485,7 @@
                 </schedule>
                 <groups type="CSVListField">
                     <MaskPerItem>Y</MaskPerItem>
-                    <Mask>/^[^,"@:\\\/\[\]|&lt;&gt;+=;?*\r\n]{1,64}$/u</Mask>
+                    <Mask>/^[^,"@:\\\/\[\]|&lt;&gt;+=;?*\r\n]{1,64}$/Du</Mask>
                     <ValidationMessage>Active Directory group names (no , " @ : \ / [ ] | &lt; &gt; + = ; ? *), separated by commas.</ValidationMessage>
                 </groups>
                 <description type="DescriptionField"/>

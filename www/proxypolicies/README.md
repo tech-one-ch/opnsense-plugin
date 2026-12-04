@@ -35,7 +35,7 @@ The Active Directory keytab is **not** in the model (not in backups, not in expo
 | `schedules` | days and time range (overnight allowed) |
 
 ## Pages (menu **Proxy**)
-Dashboard (prerequisite checks with "Fix automatically", pending changes, activity), Networks, Rules (with
+Dashboard (prerequisite checks, pending changes, activity), Networks, Rules (with
 exceptions and the policy tester), Objects (client groups, domain lists, catalog, schedules, shared addresses),
 Temporary access, Log (live log, open connections, learning list), Reports, Settings (general, block page, Active
 Directory, Squid engine, export/import, generated configuration), Setup wizard. URLs: `/ui/proxypolicies/` and
@@ -89,7 +89,7 @@ only loads the pf plan stored at the last Apply, so a filter reload started else
 **os-squid settings driven by Apply** (`OsSquid.php`, shown on the Dashboard; nothing is touched while the plugin is
 disabled): Squid enabled, transparent HTTP proxy on (if a transparent network exists), os-squid SSL inspection off,
 "SSL no bump sites" empty, the CA selected in the plugin, managed explicit interfaces removed from the os-squid
-Forward Proxy interfaces. Changing os-squid settings from Apply or "Fix automatically" requires the os-squid page
+Forward Proxy interfaces. Changing os-squid settings from Apply requires the os-squid page
 privilege. The original Squid menu is hidden by default (option `general.show_squid_menu`); `/ui/proxy` still works.
 
 **PAC / WPAD**: PAC entries tagged `proxypolicies` in os-squid are rewritten on Apply only when they differ. Optional
@@ -143,16 +143,19 @@ pkg delete os-proxypolicies               # remove
 - `+POST_INSTALL`: restart cron, generate the menu overlay, restart the WPAD server if configured. Squid and the
   firewall rules are only rewritten by Apply.
 - `+PRE_DEINSTALL` / `+POST_DEINSTALL` (removal only, skipped on upgrades): stop the WPAD server; delete the generated
-  Squid files, `/var/proxypolicies`, the downloaded lists, the block pages, the menu overlay and the **keytab**;
+  Squid files, `/var/proxypolicies` (except `adjoin.json`, the name of the computer account created by the join, so
+  that a later join still recognises its own account), the downloaded lists, the block pages, the menu overlay and
+  the **keytab**;
   delete the entries tagged `proxypolicies` in other components (Dnsmasq option 252, PAC entries, firewall aliases);
   reload cron, Squid, Dnsmasq and the firewall. Squid then runs the os-squid configuration alone; the os-squid
   values set by the plugin stay as they are.
 - The settings stay in `config.xml` (`//OPNsense/proxypolicies`), as for every plugin: a reinstall + Apply restores
-  everything except the keytab, which must be uploaded again.
+  everything except the keytab: join the domain again (the computer account is still in Active Directory and is
+  reused), or upload the keytab again.
 - No package file is modified at run time (`pkg check -s os-proxypolicies` stays clean): menu changes (translated
   labels, hidden os-squid menu) go to a generated overlay `models/OPNsense/ProxyPoliciesMenu/Menu/Menu.xml`.
-- The package is not in a repository yet: System > Firmware > Plugins shows it as installed from an unknown
-  repository and cannot update it. Installed from the signed Tech-One repository, it is listed and updated there (see the repository README).
+- Installed from the signed Tech-One repository, the package is listed and updated in System > Firmware > Plugins
+  (see the repository README). Installed from a file with `pkg add`, it is shown as coming from an unknown repository.
 
 ## Building the package
 ```sh

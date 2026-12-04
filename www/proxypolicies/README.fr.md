@@ -35,7 +35,7 @@ OPNsense. Le keytab Active Directory n'est **pas** dans le modèle (ni dans les 
 | `schedules` | jours et plage horaire (passage de minuit autorisé) |
 
 ## Pages (menu **Proxy**)
-Tableau de bord (vérification des prérequis avec « Corriger automatiquement », modifications en attente, activité),
+Tableau de bord (vérification des prérequis, modifications en attente, activité),
 Réseaux, Règles (avec les exceptions et le testeur de règles), Objets (groupes de clients, listes de domaines,
 catalogue, horaires, adresses partagées), Accès temporaire, Journal (journal en direct, connexions ouvertes, liste
 d'apprentissage), Rapports, Réglages (général, page de blocage, Active Directory, moteur Squid, export/import,
@@ -94,8 +94,8 @@ donc jamais des modifications en attente.
 **Réglages os-squid pilotés par Appliquer** (`OsSquid.php`, affichés sur le Tableau de bord ; rien n'est touché tant
 que le plugin est désactivé) : Squid activé, proxy HTTP transparent actif (s'il existe un réseau transparent),
 inspection SSL d'os-squid désactivée, « SSL no bump sites » vide, la CA choisie dans le plugin, interfaces explicites
-gérées retirées des interfaces du Forward Proxy d'os-squid. Modifier les réglages os-squid depuis Appliquer ou
-« Corriger automatiquement » nécessite le privilège de la page os-squid. Le menu Squid d'origine est masqué par défaut
+gérées retirées des interfaces du Forward Proxy d'os-squid. Modifier les réglages os-squid depuis Appliquer
+nécessite le privilège de la page os-squid. Le menu Squid d'origine est masqué par défaut
 (option `general.show_squid_menu`) ; `/ui/proxy` fonctionne toujours.
 
 **PAC / WPAD** : les entrées PAC marquées `proxypolicies` dans os-squid sont réécrites à l'application seulement
@@ -158,17 +158,19 @@ pkg delete os-proxypolicies               # remove
 - `+POST_INSTALL` : redémarrer cron, générer la surcouche du menu, redémarrer le serveur WPAD s'il est configuré. Squid
   et les règles du pare-feu ne sont réécrits que par Appliquer.
 - `+PRE_DEINSTALL` / `+POST_DEINSTALL` (suppression uniquement, ignorés lors des mises à jour) : arrêter le serveur
-  WPAD ; supprimer les fichiers Squid générés, `/var/proxypolicies`, les listes téléchargées, les pages de blocage, la
+  WPAD ; supprimer les fichiers Squid générés, `/var/proxypolicies` (sauf `adjoin.json`, le nom du compte
+  ordinateur créé par la jonction, pour qu'une jonction ultérieure reconnaisse son propre compte), les listes téléchargées, les pages de blocage, la
   surcouche du menu et le **keytab** ; supprimer les entrées marquées `proxypolicies` dans les autres composants
   (option 252 de Dnsmasq, entrées PAC, alias du pare-feu) ; recharger cron, Squid, Dnsmasq et le pare-feu. Squid
   tourne alors avec la seule configuration os-squid ; les valeurs os-squid réglées par le plugin restent telles quelles.
 - Les réglages restent dans `config.xml` (`//OPNsense/proxypolicies`), comme pour tout plugin : une réinstallation +
-  Appliquer restaure tout sauf le keytab, qu'il faut renvoyer.
+  Appliquer restaure tout sauf le keytab : rejoindre le domaine (le compte ordinateur est toujours dans Active
+  Directory et est réutilisé), ou renvoyer le keytab.
 - Aucun fichier du paquet n'est modifié à l'exécution (`pkg check -s os-proxypolicies` reste propre) : les changements
   du menu (libellés traduits, menu os-squid masqué) vont dans une surcouche générée
   `models/OPNsense/ProxyPoliciesMenu/Menu/Menu.xml`.
-- Le paquet n'est pas encore dans un dépôt : Système > Firmware > Plugins l'affiche comme installé depuis un dépôt
-  inconnu et ne peut pas le mettre à jour. Installé depuis le dépôt signé Tech-One, il y apparaît et s'y met à jour (voir le README du dépôt).
+- Installé depuis le dépôt signé Tech-One, le paquet apparaît et se met à jour dans Système > Firmware > Plugins
+  (voir le README du dépôt). Installé depuis un fichier avec `pkg add`, il est affiché comme venant d'un dépôt inconnu.
 
 ## Construire le paquet
 ```sh

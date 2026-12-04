@@ -96,7 +96,8 @@ function principal($user, $realm)
     if (strpos($user, '@') !== false) {
         $user = substr($user, 0, strpos($user, '@'));
     }
-    return preg_match('/^[A-Za-z0-9._$-]{1,104}$/', $user) ? "{$user}@{$realm}" : null;
+    // first character: never "-" (the name is an argument of kinit)
+    return preg_match('/^[A-Za-z0-9_][A-Za-z0-9._$-]{0,103}$/D', $user) ? "{$user}@{$realm}" : null;
 }
 
 /** settings of the join: realm, kdcs, computer name, OU, DNS names of the explicit proxy */
@@ -200,13 +201,13 @@ function preflight(array $env, array $s)
 {
     $state = is_readable(STATE) ? (json_decode(file_get_contents(STATE), true) ?: []) : [];
     $mine = strcasecmp($state['computer'] ?? '', $s['computer']) == 0;
-    if (!empty(ldap_accounts($env, $s, '(sAMAccountName=' . $s['computer'] . '$)')) && !$mine) {
+    if (!empty(ldap_accounts($env, $s, '(sAMAccountName=' . ldap_value($s['computer']) . '$)')) && !$mine) {
         step(false, sprintf(L10n::t('A computer account %s already exists in Active Directory and was not created by this firewall: choose another computer name (Settings), or delete that account first if it is an old one of this firewall.'), $s['computer']));
         finish(false);
     }
     $conflicts = [];
     foreach ($s['names'] as $name) {
-        foreach (ldap_accounts($env, $s, '(servicePrincipalName=HTTP/' . $name . ')') as $owner) {
+        foreach (ldap_accounts($env, $s, '(servicePrincipalName=HTTP/' . ldap_value($name) . ')') as $owner) {
             if (strcasecmp($owner, $s['computer'] . '$') != 0) {
                 // a ready-to-paste command only for plain account names (an AD name may contain "$(", which
                 // PowerShell would run); otherwise the account is shown as data, quoted, without a command
@@ -227,12 +228,30 @@ function preflight(array $env, array $s)
         }, $s['names'])));
 }
 
-/** install a keytab for Squid (640 root:squid, atomic) */
+/** install a keytab for Squid (640 root:squid, atomic: copied next to the final file first, never readable by others) */
 function install_keytab($file)
 {
-    chmod($file, 0640);
-    @chgrp($file, 'squid');
-    rename($file, Generator::KEYTAB);
+    $new = Generator::KEYTAB . '.new';
+    $umask = umask(0077);
+    @unlink($new);
+    $ok = copy($file, $new);
+    umask($umask);
+    if (!$ok) {
+        @unlink($new);
+        return false;
+    }
+    chmod($new, 0640);
+    @chgrp($new, 'squid');
+    @unlink($file);
+    return rename($new, Generator::KEYTAB);
+}
+
+/** value inside an LDAP search filter (RFC 4515) */
+function ldap_value($value)
+{
+    return preg_replace_callback('/[\\\\*()\\x00]/', function ($m) {
+        return sprintf('\\%02x', ord($m[0]));
+    }, (string)$value);
 }
 
 /** the new keytab works: ticket of the computer account, keys of HTTP/<name> = those in AD (retried: replication) */

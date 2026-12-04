@@ -4,6 +4,36 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.6.0 (2026-12-05)
+Version de robustesse et de durcissement (deuxième partie de l'audit du code). Aucun nouveau réglage.
+- Crochets : chaque crochet du plugin (règles du pare-feu, démarrage, changement d'adresse) intercepte ses propres
+  erreurs et les journalise. Un problème dans le plugin, ou une fonction du cœur modifiée par une mise à jour
+  d'OPNsense, ne peut plus arrêter un rechargement du filtre ni le démarrage. Les crochets n'utilisent plus les
+  anciennes fonctions shell du cœur.
+- Appliquer : si une étape échoue après que Squid a accepté les nouveaux fichiers (PAC, alias, option DHCP, serveur
+  WPAD), Squid et le pare-feu sont quand même rechargés, et un rechargement qui n'a pas pu se faire est fait par
+  l'Appliquer suivant même si les fichiers n'ont pas changé. Avant, Squid pouvait garder l'ancienne configuration
+  sans aucune modification en attente.
+- Configuration générée : les longues ACL (beaucoup de noms, d'adresses ou de réseaux dans une exception ou une
+  règle) sont écrites sur plusieurs lignes. Squid lit au plus 1023 caractères par ligne et refusait la configuration
+  au-delà d'environ 45 noms.
+- Tableau de bord : un changement d'adresse du firewall n'affiche plus « modifications en attente ».
+- Listes de domaines depuis une URL : un téléchargement raté est retenté à l'exécution horaire suivante (avant :
+  après tout l'intervalle de rafraîchissement, jusqu'à 30 jours). Les téléchargements vers le firewall lui-même et
+  vers les adresses de bouclage ou de lien local sont refusés, les redirections sont limitées (5, HTTPS seulement),
+  et l'interface affiche une raison courte au lieu de la sortie brute de curl.
+- Désinstallation : le nom du compte ordinateur créé par la jonction Active Directory est conservé, pour qu'une
+  jonction après réinstallation réutilise le compte au lieu de le refuser comme « pas créé par ce firewall ».
+- Privilèges : avec le privilège « policy », la page de la configuration générée n'affiche plus la configuration
+  Kerberos, la page de blocage ni la configuration du serveur WPAD.
+- Durcissement : les valeurs finissant par un retour à la ligne sont refusées par tous les champs ; le keytab écrit
+  par la jonction n'est jamais lisible par les autres utilisateurs, même un instant ; la jonction refuse un nom
+  d'utilisateur commençant par « - » ; une demande de jonction laissée par un plantage est supprimée ; le script du
+  service WPAD vérifie que son fichier pid désigne bien son serveur web ; l'assistant de vérification des noms
+  refuse une entrée mal formée.
+- Suppression du point d'API inutilisé `service/fix`.
+- Documentation : noms des pages et libellés alignés sur l'interface.
+
 ### 0.5.3 (2026-12-04)
 - Sécurité : le privilège « policy » pouvait atteindre les réglages généraux, la page de blocage et Active Directory
   en appelant `settings/get_` ou `settings/set_` (la correction de la 0.4.1 était incomplète). Le privilège liste
@@ -80,6 +110,10 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
   besoin et l'Apply est transactionnel (Squid vérifie la configuration avant tout changement).
 
 ## Amorçage du dépôt (`techone-repo`)
+
+### 0.2.2 (2026-12-05)
+- Deuxième clé de signature de confiance (`tech-one-pkg2`, gardée hors ligne) : le dépôt peut encore être signé, et
+  la première clé révoquée, si la clé utilisée par la publication est perdue ou volée.
 
 ### 0.2.1 (2026-12-04)
 - Plus de fichier de version du firmware : une resynchronisation de la liste des plugins (par exemple pendant une mise

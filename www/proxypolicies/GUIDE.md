@@ -18,7 +18,7 @@ original Squid settings) and the error is shown.
 4. Open **Proxy** and press **Apply** (nothing changes before that).
 5. Remove: `pkg delete os-proxypolicies`. Everything the plugin generated is removed (Squid configuration, firewall
    rules, WPAD DHCP option, PAC entries, aliases, keytab). The **settings stay** in config.xml: reinstalling + Apply
-   brings everything back (only the AD keytab must be uploaded again).
+   brings everything back, except the AD keytab: join the domain again, or upload the keytab again.
 6. Or from the signed Tech-One package repository: once it is added to the firewall (see the repository README), the plugin is installed and updated from System > Firmware > Plugins.
 
 ## 1. Prerequisites (once)
@@ -82,7 +82,7 @@ Rules > **+**. A rule = **action** (Allow / Deny) + **proxy mode** (transparent,
   - `.example.com` = the domain and all its subdomains;
   - `www.example.com` = this exact name.
 - **Order**: from the lowest number (sequence) to the highest. The first matching rule decides.
-- Before pressing Apply, check with **Tools > Policy tester**.
+- Before pressing Apply, check with **Rules > Policy tester**.
 
 Objects:
 - **Client groups**: IP addresses or networks, MAC addresses, DHCP hosts (dnsmasq reservations), firewall aliases.
@@ -194,12 +194,13 @@ curl --proxy-negotiate -U : -x http://proxy.example.lan:3128 -I https://example.
 - **Group change**: taken into account after at most "Group cache (minutes)" minutes (5 by default).
 - **"Deny" group rules**: if AD cannot be reached, they no longer apply. Prefer an allow list: "Allow" group rules +
   default action "Deny".
-- **Reinstalling the plugin**: upload the keytab again (uninstalling removes it).
+- **Reinstalling the plugin**: join the domain again, or upload the keytab again (uninstalling removes the keytab;
+  the computer account stays in Active Directory and is reused by the join).
 - **If the keytab or the realm is missing**, explicit clients of AD networks are **refused** (error on the Dashboard):
   nothing is opened by mistake.
 
 ## 8. WPAD (automatic browser configuration)
-Network > **"Publish the PAC file (WPAD)"** (explicit networks). On Apply:
+Network > **"Publish the proxy with WPAD"** (explicit networks). On Apply:
 - a small web server of the plugin serves **only** `wpad.dat` on `http://<proxy address>:8008/` (port configurable in
   Settings > General). The OPNsense web GUI stays closed to the clients;
 - DHCP option 252 is published on the network (Dnsmasq). Remove any option 252 created by hand (the Dashboard
@@ -229,7 +230,8 @@ checks (the firewall itself, internal destinations, DoH, AD authentication) alwa
 
 ## 11. Troubleshooting
 1. **Dashboard**: prerequisites and warnings.
-2. **Rules > Policy tester**: client + site + mode → the decision, step by step (AD group rules are not simulated).
+2. **Rules > Policy tester**: client + site + mode → the decision, step by step (for AD group rules, enter a user
+   name: the membership is checked in Active Directory).
 3. **Log**: filter by client, site or user. The "Decided by" column gives the rule or the check.
    Common references:
    - `safety` = the firewall itself or a forbidden port;

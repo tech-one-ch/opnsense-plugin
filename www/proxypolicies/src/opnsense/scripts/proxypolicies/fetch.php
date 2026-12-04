@@ -3,8 +3,10 @@
 
 /*
  * Proxy Policies: download the domain lists that have a URL ("proxypolicies fetch [force]").
- * - only lists whose refresh interval is over (or all with "force");
- * - curl, http(s) only, HTTP errors refused, 120 s, 50 MB max; a download without any valid name keeps the previous file;
+ * - only lists whose refresh interval is over (or all with "force"); a failed download is tried again at every
+ *   hourly run, not after the whole interval;
+ * - curl, http(s) only (redirects: https only, 5 at most), HTTP errors refused, 120 s, 50 MB max; never to the firewall
+ *   itself, loopback or link-local addresses; a download without any valid name keeps the previous file;
  *   formats: one name per line, hosts file ("0.0.0.0 name"), AdBlock ("||name^");
  *   "#" and "!" comments; invalid names dropped; "wildcard" lists: each name also covers its subdomains (".name");
  * - result: /usr/local/etc/squid/proxypolicies-remote/<uuid>.domains (+ <uuid>.json status), max 2,000,000 entries;
@@ -37,6 +39,40 @@ if (!$ctx['enabled']) {
 $summary = ['status' => 'ok', 'lists' => [], 'reloaded' => false];
 $changed = [];
 
+/** short reason for a curl exit code: the raw curl output (addresses, ports, server answers) stays out of the GUI */
+function download_error($rc)
+{
+    $known = [3 => 'invalid URL', 6 => 'host name not resolved', 7 => 'connection failed', 22 => 'HTTP error from the server',
+        28 => 'timeout', 35 => 'TLS error', 47 => 'too many redirects', 60 => 'certificate not trusted', 63 => 'file too large'];
+    return 'download failed: ' . ($known[$rc] ?? "curl exit code {$rc}");
+}
+
+/** true when the host of the URL is the firewall itself, a loopback or a link-local address */
+function local_target($url, array $self)
+{
+    $host = strtolower(trim((string)parse_url($url, PHP_URL_HOST), '[]'));
+    if ($host === '') {
+        return true;
+    }
+    $addrs = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_merge(
+        @gethostbynamel($host) ?: [],
+        array_column(@dns_get_record($host, DNS_AAAA) ?: [], 'ipv6')
+    );
+    $own = array_map(function ($a) {
+        return strtolower(explode('/', $a)[0]);
+    }, $self);
+    foreach ($addrs as $a) {
+        $a = strtolower($a);
+        if (
+            in_array($a, $own, true) || $a === '::1' || $a === '::' || $a === '0.0.0.0' || strpos($a, '127.') === 0
+            || strpos($a, '169.254.') === 0 || preg_match('/^fe[89ab]/', $a) || strpos($a, '::ffff:') === 0
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
 foreach ($ctx['lists'] as $uuid => $list) {
     if ($list['url'] === '' || !$list['enabled']) {
         continue;
@@ -44,22 +80,30 @@ foreach ($ctx['lists'] as $uuid => $list) {
     $data_file = "{$dir}/{$uuid}.domains";
     $status_file = "{$dir}/{$uuid}.json";
     $status = is_file($status_file) ? (json_decode(file_get_contents($status_file), true) ?: []) : [];
-    $due = $force || empty($status['time']) || ($status['url'] ?? '') !== $list['url']
+    $due = $force || empty($status['time']) || !empty($status['failed']) || ($status['url'] ?? '') !== $list['url']
         || ($status['wildcard'] ?? null) !== $list['wildcard'] || time() - (int)$status['time'] >= $list['refresh'] * 3600;
     if (!$due) {
         continue;
     }
+    $entry = ['name' => $list['name'], 'time' => time(), 'url' => $list['url'], 'wildcard' => $list['wildcard']];
+    if (local_target($list['url'], $ctx['self'])) {
+        $entry += ['error' => 'download refused: the address is the firewall itself or a local address', 'failed' => true,
+            'count' => $status['count'] ?? 0, 'updated' => $status['updated'] ?? null];
+        file_put_contents($status_file, json_encode($entry));
+        chmod($status_file, 0644);
+        $summary['lists'][] = $entry;
+        continue;
+    }
     $tmp = tempnam('/tmp', 'sacl');
     // --fail: an HTTP error (404, 500...) is a download error, never an (empty) list
-    $cmd = '/usr/local/bin/curl -sSfL --proto =http,https --proto-redir =http,https --max-time 120 --max-filesize ' . MAX_BYTES
+    $cmd = '/usr/local/bin/curl -sSfL --proto =http,https --proto-redir =https --max-redirs 5 --max-time 120 --max-filesize ' . MAX_BYTES
         . ' -A ' . escapeshellarg('OPNsense-ProxyPolicies') . ' -o ' . escapeshellarg($tmp) . ' ' . escapeshellarg($list['url']) . ' 2>&1';
     $out = [];
     $rc = 0;
     exec($cmd, $out, $rc);
-    $entry = ['name' => $list['name'], 'time' => time(), 'url' => $list['url'], 'wildcard' => $list['wildcard']];
     if ($rc != 0 || !is_file($tmp)) {
         // keep the previous file: a temporary download error must not empty the list
-        $entry += ['error' => trim(implode(' ', $out)) ?: "curl exit code {$rc}",
+        $entry += ['error' => download_error($rc), 'failed' => true,
             'count' => $status['count'] ?? 0, 'updated' => $status['updated'] ?? null];
         @unlink($tmp);
         file_put_contents($status_file, json_encode($entry));
@@ -97,7 +141,7 @@ foreach ($ctx['lists'] as $uuid => $list) {
     @unlink($tmp);
     if (empty($names)) {
         // HTML page, login page, wrong format...: keep the previous list (an emptied block list would let everything through)
-        $entry += ['error' => 'no valid name in the downloaded file (not a domain list?): previous list kept',
+        $entry += ['error' => 'no valid name in the downloaded file (not a domain list?): previous list kept', 'failed' => true,
             'count' => $status['count'] ?? 0, 'updated' => $status['updated'] ?? null];
         file_put_contents($status_file, json_encode($entry));
         chmod($status_file, 0644);

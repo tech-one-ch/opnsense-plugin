@@ -4,6 +4,31 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.6.0 (2026-12-05)
+Robustness and hardening release (second part of the code audit). No new setting.
+- Hooks: every hook of the plugin (firewall rules, boot, address change) catches its own errors and logs them. A
+  problem in the plugin, or a core function changed by an OPNsense update, can no longer stop a filter reload or
+  the boot. The hooks no longer use the legacy shell helpers of the core.
+- Apply: when a step fails after Squid accepted the new files (PAC, aliases, DHCP option, WPAD server), Squid and
+  the firewall are still reloaded, and a reload that could not be done is done by the next Apply even when the
+  files did not change. Before, Squid could keep running the previous configuration without any pending change.
+- Generated configuration: long ACLs (many names, addresses or networks in one exception or rule) are written on
+  several lines. Squid reads at most 1023 characters per line and refused the configuration beyond about 45 names.
+- Dashboard: an address change of the firewall no longer shows "pending changes".
+- Domain lists from a URL: a failed download is tried again at the next hourly run (before: after the whole
+  refresh interval, up to 30 days). Downloads to the firewall itself, loopback and link-local addresses are
+  refused, redirects are limited (5, HTTPS only), and the GUI shows a short reason instead of the raw curl output.
+- Uninstall: the name of the computer account created by the Active Directory join is kept, so that a join after a
+  reinstall reuses the account instead of refusing it as "not created by this firewall".
+- Privileges: with the "policy" privilege, the generated configuration page no longer shows the Kerberos
+  configuration, the block page and the WPAD server configuration.
+- Hardening: values ending with a line break are refused by every field; the keytab written by the join is never
+  readable by other users, even for a moment; the join refuses a user name starting with "-"; a join request left
+  behind by a crash is deleted; the WPAD service script checks that its pid file names its own web server; the
+  name check helper refuses malformed input.
+- Removed the unused API endpoint `service/fix`.
+- Documentation: page names and labels brought in line with the GUI.
+
 ### 0.5.3 (2026-12-04)
 - Security: the "policy" privilege could reach the general, block page and Active Directory settings by calling
   `settings/get_` or `settings/set_` (the fix of 0.4.1 was incomplete). The privilege now lists each per-item
@@ -73,6 +98,10 @@ were never released.
   it needs and Apply is transactional (Squid checks the configuration before anything changes).
 
 ## Repository bootstrap (`techone-repo`)
+
+### 0.2.2 (2026-12-05)
+- Second signing key trusted (`tech-one-pkg2`, kept offline): the repository can still be signed, and the first
+  key revoked, if the key used by the publication is lost or stolen.
 
 ### 0.2.1 (2026-12-04)
 - No firmware version file any more: a resync of the firmware plugin list (for example during an OPNsense update)

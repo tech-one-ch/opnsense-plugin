@@ -8,36 +8,57 @@
  * Rules: "no rdr" for direct bypass destinations, rdr TCP 80/443 to the intercept ports (transparent), pass to the
  * explicit proxy address, block QUIC / DNS over TLS, pass to the WPAD server, pass + outbound NAT for "allow direct".
  * Sources are always the interface's own network.
+ * Every hook catches its own errors (logged): a problem in this plugin, or a core function that changed with an
+ * OPNsense update, must never stop a filter reload, the boot or an address change for the whole firewall.
  */
+
+function proxypolicies_log_error($where, $e)
+{
+    syslog(LOG_ERR, "proxypolicies: {$where}: " . $e->getMessage());
+}
 
 function proxypolicies_firewall($fw)
 {
-    if (!class_exists('\OPNsense\ProxyPolicies\ProxyPolicies')) {
+    try {
+        if (!class_exists('\OPNsense\ProxyPolicies\ProxyPolicies')) {
+            return;
+        }
+        $applied = \OPNsense\ProxyPolicies\ProxyPolicies::applied();
+        $plan = $applied !== null ? ($applied['pf'] ?? []) : (new \OPNsense\ProxyPolicies\ProxyPolicies())->pfPlan();
+    } catch (\Throwable $e) {
+        proxypolicies_log_error('firewall rules not loaded', $e);
         return;
     }
-    $applied = \OPNsense\ProxyPolicies\ProxyPolicies::applied();
-    $plan = $applied !== null ? ($applied['pf'] ?? []) : (new \OPNsense\ProxyPolicies\ProxyPolicies())->pfPlan();
     $nat_if = null;
     foreach ($plan as $entry) {
-        $rule = $entry['rule'] ?? [];
-        $prio = (int)($entry['prio'] ?? 2);
-        switch ($entry['kind'] ?? '') {
-            case 'rdr':
-                $fw->registerDestinationNatRule($prio, $rule);
-                break;
-            case 'filter':
-                $fw->registerFilterRule($prio, $rule);
-                break;
-            case 'snat':
-                if ($nat_if === null) {
-                    $gw = (new \OPNsense\Routing\Gateways())->getDefaultGW();
-                    $nat_if = !empty($gw['interface']) ? $gw['interface'] : '';
-                }
-                if ($nat_if !== '') {
-                    $fw->registerSourceNatRule($prio, array_merge($rule, ['interface' => $nat_if]));
-                }
-                break;
+        try {
+            proxypolicies_firewall_entry($fw, $entry, $nat_if);
+        } catch (\Throwable $e) {
+            proxypolicies_log_error('firewall rule skipped', $e);
         }
+    }
+}
+
+function proxypolicies_firewall_entry($fw, $entry, &$nat_if)
+{
+    $rule = $entry['rule'] ?? [];
+    $prio = (int)($entry['prio'] ?? 2);
+    switch ($entry['kind'] ?? '') {
+        case 'rdr':
+            $fw->registerDestinationNatRule($prio, $rule);
+            break;
+        case 'filter':
+            $fw->registerFilterRule($prio, $rule);
+            break;
+        case 'snat':
+            if ($nat_if === null) {
+                $gw = (new \OPNsense\Routing\Gateways())->getDefaultGW();
+                $nat_if = !empty($gw['interface']) ? $gw['interface'] : '';
+            }
+            if ($nat_if !== '') {
+                $fw->registerSourceNatRule($prio, array_merge($rule, ['interface' => $nat_if]));
+            }
+            break;
     }
 }
 
@@ -76,15 +97,24 @@ function proxypolicies_configure()
 
 function proxypolicies_newwanip($verbose = false)
 {
-    if (class_exists('\OPNsense\ProxyPolicies\Generator') && \OPNsense\ProxyPolicies\Generator::refreshSelfFile()) {
-        mwexecf('/usr/local/sbin/configctl proxy reload');
+    try {
+        if (class_exists('\OPNsense\ProxyPolicies\Generator') && \OPNsense\ProxyPolicies\Generator::refreshSelfFile()) {
+            // plain exec: no dependency on the legacy shell helpers of the core (mwexec was removed in 26.7.10)
+            exec('/usr/local/sbin/configctl proxy reload > /dev/null 2>&1');
+        }
+    } catch (\Throwable $e) {
+        proxypolicies_log_error('address change', $e);
     }
 }
 
 function proxypolicies_configure_do($verbose = false)
 {
-    if (is_file('/usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf')) {
-        mwexecf('/usr/local/opnsense/scripts/proxypolicies/wpad.sh start');
+    try {
+        if (is_file('/usr/local/etc/squid/proxypolicies/wpad-lighttpd.conf')) {
+            exec('/usr/local/opnsense/scripts/proxypolicies/wpad.sh start > /dev/null 2>&1');
+        }
+    } catch (\Throwable $e) {
+        proxypolicies_log_error('WPAD web server start', $e);
     }
 }
 

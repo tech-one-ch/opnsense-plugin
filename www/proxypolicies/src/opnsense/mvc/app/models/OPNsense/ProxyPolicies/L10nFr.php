@@ -770,6 +770,8 @@ class L10nFr
             'refused' => 'refusé',
             'requests' => 'requêtes',
             'rules' => 'règles',
+            'Apply stopped on an error: apply again.' => 'Appliquer s’est arrêté sur une erreur : appliquez à nouveau.',
+            'A generated line is too long for Squid (too many Active Directory groups in one rule?): split the rule in several rules.' => 'Une ligne générée est trop longue pour Squid (trop de groupes Active Directory dans une règle ?) : répartissez la règle en plusieurs règles.',
             'virtual IP' => 'IP virtuelle',
             'yes' => 'oui',
         ];
