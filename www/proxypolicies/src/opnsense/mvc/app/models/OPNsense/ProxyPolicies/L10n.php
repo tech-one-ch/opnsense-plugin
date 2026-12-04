@@ -42,6 +42,14 @@ class L10n
     }
 
     /**
+     * Force the language (command line scripts run for a GUI user: the request says which language to answer in).
+     */
+    public static function setFrench($french)
+    {
+        self::$french = (bool)$french;
+    }
+
+    /**
      * Translate one English string (unknown strings are returned unchanged).
      */
     public static function t($text)

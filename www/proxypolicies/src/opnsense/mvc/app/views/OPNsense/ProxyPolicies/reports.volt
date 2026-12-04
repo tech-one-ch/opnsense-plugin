@@ -93,7 +93,7 @@
             ajaxGet(S.API + 'reports/get', {period: period, network: $('#rep_network').val()}, function (data, status) {
                 $('#rep_spin').hide();
                 if (status !== 'success' || !data || !data.totals) {
-                    $('#rep_error').show().text((data && data.message) || T.reportError);
+                    $('#rep_error').show().text(S.plain(data && data.message) || T.reportError);
                     return;
                 }
                 $('#rep_error').hide();

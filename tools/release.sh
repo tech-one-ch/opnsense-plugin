@@ -5,7 +5,8 @@
 #   title    the CHANGELOG.md section title and the version, e.g. "Proxy Policies 0.4.2"
 #   notes    the CHANGELOG.md entry of that version
 #   assets   the package and its SHA-256 checksum
-# A release that exists is never changed. No release is marked "Latest".
+# A release that exists is never changed. No release is marked "Latest": versions 0.x are published as
+# pre-releases (not finished products; GitHub would otherwise label the newest release "Latest" by itself).
 # Usage: GH_TOKEN=... PKG=/path/to/pkg tools/release.sh <directory with the .pkg files> <commit>
 set -eu
 DIR="${1:?usage: $0 <directory with the .pkg files> <commit>}"
@@ -38,8 +39,11 @@ for f in "$DIR"/*.pkg; do
   } >> "$WORK/notes.md"
   cp "$f" "$WORK/"
   (cd "$WORK" && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
+  pre=""
+  case "$version" in 0.*) pre="--prerelease" ;; esac
+  # shellcheck disable=SC2086
   gh release create "$tag" "$WORK/$(basename "$f")" "$WORK/$(basename "$f").sha256" \
-    --target "$COMMIT" --title "$title $version" --notes-file "$WORK/notes.md" --latest=false
+    --target "$COMMIT" --title "$title $version" --notes-file "$WORK/notes.md" --latest=false $pre
   rm -f "$WORK/$(basename "$f")" "$WORK/$(basename "$f").sha256"
   echo "$tag: created"
 done

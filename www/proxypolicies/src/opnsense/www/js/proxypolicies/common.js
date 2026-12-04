@@ -9,9 +9,16 @@ window.ProxyPolicies = (function () {
     const T = window.SACL_T = window.SACL_T || {};
     const API = '/api/proxypolicies/';
 
+    // OPNsense already escapes the strings of every API answer (htmlspecialchars, ENT_NOQUOTES: & < >). plain() undoes
+    // it so that a value is escaped exactly once (esc) or shown as text (.text(plain(x))), never shown as "&lt;".
+    function plain(text) {
+        return String(text === undefined || text === null ? '' : text)
+            .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    }
+
     // escape for HTML text AND attribute values (log values come from clients: never trust them)
     function esc(text) {
-        return String(text === undefined || text === null ? '' : text).replace(/[&<>"'`]/g, function (c) {
+        return plain(text).replace(/[&<>"'`]/g, function (c) {
             return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'}[c];
         });
     }
@@ -87,14 +94,14 @@ window.ProxyPolicies = (function () {
         BootstrapDialog.show({
             type: BootstrapDialog.TYPE_DANGER,
             title: tr('failed'),
-            message: $('<pre style="white-space: pre-wrap;"/>').text(msg),
+            message: $('<pre style="white-space: pre-wrap;"/>').text(plain(msg)),
             buttons: [{label: tr('ok'), action: function (dlg) { dlg.close(); }}]
         });
     }
 
     // dialog messages may contain values from the log (client text): strings are always shown as text, never HTML
     function asText(message) {
-        return typeof message === 'string' ? $('<div style="white-space: pre-wrap;"/>').text(message) : message;
+        return typeof message === 'string' ? $('<div style="white-space: pre-wrap;"/>').text(plain(message)) : message;
     }
 
     function alert(text) {
@@ -177,7 +184,7 @@ window.ProxyPolicies = (function () {
             }
             const $sel = $('<select class="form-control"/>');
             $.each(lists, function (i, l) {
-                $sel.append($('<option/>').val(l.uuid).text(l.name));
+                $sel.append($('<option/>').val(l.uuid).text(plain(l.name)));
             });
             const $txt = $('<textarea class="form-control" rows="5"/>').val(hosts.join('\n'));
             const $body = $('<div/>').append($('<label/>').text(tr('addList')), $sel, $('<br/>'),
@@ -298,7 +305,7 @@ window.ProxyPolicies = (function () {
     });
 
     return {
-        T: T, API: API, esc: esc, tr: tr, fmt: fmt, badge: badge, bytes: bytes, duration: duration, when: when,
+        T: T, API: API, esc: esc, plain: plain, tr: tr, fmt: fmt, badge: badge, bytes: bytes, duration: duration, when: when,
         emptyRow: emptyRow, showApplyResult: showApplyResult, alert: alert, confirm: confirm, status: status,
         loadPending: loadPending, grid: grid, reloadGrid: reloadGrid, addToList: addToList, tempAdd: tempAdd,
         allowOneHour: allowOneHour, initApply: initApply, initTabs: initTabs, onTab: onTab, checkLink: checkLink,

@@ -119,6 +119,27 @@ Ce que ça fait : un PC Windows joint au domaine utilise le proxy **sans saisir 
 utilisateur navigue (il apparaît dans le Journal), et les règles peuvent viser des **groupes AD**.
 Ça ne marche qu'en **explicite** : en transparent, le proxy ne peut pas demander d'identification.
 
+### 7.0 Le plus simple : joindre le domaine (compte ordinateur)
+Depuis la 0.5.0, le firewall peut rejoindre Active Directory comme un membre Windows : il crée **son propre compte
+ordinateur** et son keytab, rien n'est à préparer sur un contrôleur de domaine (les points 2 et 3 de la section 7.1
+ne sont alors pas nécessaires).
+1. **DNS** : un enregistrement A pour le nom du proxy, ex. `proxy.example.lan`, et les réseaux réglés sur Active
+   Directory utilisent une adresse explicite partagée avec ce nom (Objets > Adresses du proxy explicite).
+2. Réglages > **Active Directory** : **Realm**, éventuellement **Nom de l'ordinateur** (par défaut : le nom d'hôte
+   du firewall ; il doit être unique dans le domaine) et **Unité d'organisation** (ex. `OU=Firewalls`), Enregistrer.
+3. **Joindre le domaine** : indiquer un compte autorisé à ajouter des ordinateurs (par défaut, tout utilisateur du
+   domaine peut en ajouter 10) et son mot de passe. Le mot de passe ne sert qu'à cette opération, il n'est jamais
+   enregistré.
+4. Le plugin vérifie que le nom d'ordinateur et le nom de service `HTTP/proxy.example.lan` sont libres, crée le compte
+   ordinateur, écrit le keytab, le vérifie, puis affiche les étapes. Cliquer sur **Appliquer**.
+5. Le mot de passe du compte ordinateur est changé tous les 30 jours (vérification quotidienne), comme pour un membre
+   Windows ; les clés précédentes restent dans le keytab, les utilisateurs ne sont pas dérangés.
+
+Si le nom de service appartient déjà à un autre compte (par exemple le compte de service de la section 7.1), la
+jonction s'arrête et dit lequel : retirer d'abord ce nom de ce compte sur un contrôleur de domaine
+(`setspn -D HTTP/proxy.example.lan svc-proxy`), puis joindre. **Quitter le domaine** supprime le compte ordinateur
+(un compte autorisé à le supprimer est demandé) et le keytab.
+
 ### 7.1 Côté Active Directory (sur un contrôleur de domaine, PowerShell en administrateur du domaine)
 1. **DNS** : un enregistrement A pour le nom du proxy, ex. `proxy.example.lan` → l'adresse du proxy explicite.
 2. **Compte de service** : un utilisateur normal, ex. `svc-proxy`, avec un mot de passe qui n'expire pas, et dans

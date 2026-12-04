@@ -20,7 +20,20 @@
         importChoose: '{{ lang._('Choose the backup file first.')|escape_js }}',
         importConfirm: '{{ lang._('Replace ALL the settings of the plugin (networks, rules, objects, settings) by the content of this file? The current settings are lost unless you exported them. The keytab is not part of a backup.')|escape_js }}',
         importDone: '{{ lang._('Settings imported. Check them, then press Apply.')|escape_js }}',
-        importTitle: '{{ lang._('Import')|escape_js }}'
+        importTitle: '{{ lang._('Import')|escape_js }}',
+        joinTitle: '{{ lang._('Join the domain')|escape_js }}',
+        leaveTitle: '{{ lang._('Leave the domain')|escape_js }}',
+        joinHelp: '{{ lang._('Account allowed to add computers to the domain (by default any domain user can add up to 10). The password is only used for this operation: it is never stored.')|escape_js }}',
+        leaveHelp: '{{ lang._('Account allowed to delete the computer account. The password is only used for this operation: it is never stored.')|escape_js }}',
+        joinUser: '{{ lang._('User name')|escape_js }}',
+        joinPassword: '{{ lang._('Password')|escape_js }}',
+        joinRun: '{{ lang._('Join')|escape_js }}',
+        leaveRun: '{{ lang._('Delete the computer account')|escape_js }}',
+        cancel: '{{ lang._('Cancel')|escape_js }}',
+        joined: '{{ lang._('Joined as computer %s in %s since %s, password changed %s.')|escape_js }}',
+        notJoined: '{{ lang._('Not joined. Join creates the computer account %s with the service names: %s.')|escape_js }}',
+        noNames: '{{ lang._('The explicit proxy has no DNS name yet: use a shared address with a DNS name (Objects > Explicit proxy addresses) before joining.')|escape_js }}',
+        noMsktutil: '{{ lang._('msktutil is missing: reinstall the plugin package.')|escape_js }}'
     });
 
     $(function () {
@@ -106,6 +119,83 @@
                     : '<i class="fa fa-exclamation-triangle text-warning"></i> ' + S.esc(T.ktMissing));
             });
         }
+        /* Active Directory: computer account (join / leave through msktutil) */
+        function stepsHtml(res) {
+            let html = '';
+            $.each((res && res.steps) || [], function (i, st) {
+                html += '<div class="sacl-check"><i class="fa ' + (st.ok ? 'fa-check-circle text-success'
+                    : 'fa-times-circle text-danger') + '"></i> ' + S.esc(st.text)
+                    + (st.detail ? '<pre style="white-space: pre-wrap;">' + S.esc(st.detail) + '</pre>' : '') + '</div>';
+            });
+            return html || S.esc((res && res.message) || T.failed);
+        }
+        function fmt(text) {
+            const args = Array.prototype.slice.call(arguments, 1);
+            return text.replace(/%s/g, function () {
+                return args.length ? args.shift() : '';
+            });
+        }
+        function loadJoin() {
+            ajaxGet(S.API + 'service/ad_status', {}, function (d) {
+                if (!d) {
+                    return;
+                }
+                let text;
+                if (!d.msktutil) {
+                    text = '<i class="fa fa-exclamation-triangle text-warning"></i> ' + S.esc(T.noMsktutil);
+                } else if (d.joined) {
+                    const st = d.state || {};
+                    text = '<i class="fa fa-check-circle text-success"></i> ' + S.esc(fmt(T.joined, st.computer || '', st.realm || '',
+                        st.joined || '', st.rotated || ''));
+                } else if (!(d.names || []).length) {
+                    text = '<i class="fa fa-exclamation-triangle text-warning"></i> ' + S.esc(T.noNames);
+                } else {
+                    text = '<i class="fa fa-info-circle"></i> ' + S.esc(fmt(T.notJoined, d.computer || '',
+                        $.map(d.names, function (n) { return 'HTTP/' + n; }).join(', ')));
+                }
+                $('#sacl_join_status').html(text);
+            });
+        }
+        function credentials(title, help, button, done) {
+            const $body = $('<div/>').append(
+                $('<p class="text-muted"/>').text(help),
+                $('<label/>').text(T.joinUser), $('<input type="text" class="form-control" autocomplete="off" id="sacl_join_user"/>'),
+                $('<br/>'),
+                $('<label/>').text(T.joinPassword), $('<input type="password" class="form-control" autocomplete="new-password" id="sacl_join_pw"/>'));
+            BootstrapDialog.show({
+                title: title,
+                message: $body,
+                buttons: [{label: T.cancel, action: function (dlg) { dlg.close(); }},
+                    {label: button, cssClass: 'btn-primary', action: function (dlg) {
+                        const user = $('#sacl_join_user').val(), pw = $('#sacl_join_pw').val();
+                        $('#sacl_join_pw').val('');
+                        dlg.close();
+                        done(user, pw);
+                    }}]
+            });
+        }
+        function runJoin(endpoint, user, pw) {
+            $('#sacl_join_result').html('<i class="fa fa-spinner fa-pulse"></i>');
+            ajaxCall(S.API + 'service/' + endpoint, {user: user, password: pw}, function (res) {
+                $('#sacl_join_result').html(stepsHtml(res));
+                loadJoin();
+                loadKeytab();
+                S.loadPending(true);
+            });
+        }
+        $('#sacl_join').click(function () {
+            saveAll().done(function () {
+                credentials(T.joinTitle, T.joinHelp, T.joinRun, function (user, pw) {
+                    runJoin('ad_join', user, pw);
+                });
+            });
+        });
+        $('#sacl_leave').click(function () {
+            credentials(T.leaveTitle, T.leaveHelp, T.leaveRun, function (user, pw) {
+                runJoin('ad_leave', user, pw);
+            });
+        });
+
         $('#sacl_kt_upload').click(function () {
             const file = $('#sacl_kt_file')[0].files[0];
             if (!file) {
@@ -204,8 +294,8 @@
         function loadGenerated() {
             ajaxGet(S.API + 'service/show', {}, function (data) {
                 data = data || {};
-                $('#generated_file').text(data.file || '');
-                $('#generated_content').text(data.content || T.empty);
+                $('#generated_file').text(S.plain(data.file || ''));
+                $('#generated_content').text(S.plain(data.content) || T.empty);
                 let html = '';
                 $.each(data.lists || [], function (i, f) {
                     html += '<details><summary><code>' + S.esc(f.file) + '</code> (' + S.esc(f.entries) + ' ' + S.esc(T.entries)
@@ -220,7 +310,10 @@
         });
 
         loadForms();
-        S.onTab('#ad', loadKeytab);
+        S.onTab('#ad', function () {
+            loadKeytab();
+            loadJoin();
+        });
         S.onTab('#squid', loadOsquid);
         S.onTab('#generated', loadGenerated);
     });
@@ -250,7 +343,16 @@
         <div class="sacl-pad">
             <button type="button" class="btn btn-primary sacl-save"><i class="fa fa-save"></i> {{ lang._('Save') }}</button>
             <hr/>
-            <h3>{{ lang._('Active Directory: keytab of the service account') }}</h3>
+            <h3>{{ lang._('Join the domain (computer account)') }}</h3>
+            <p class="text-muted">{{ lang._('Recommended: the firewall joins Active Directory as a computer account (like a Windows member) and creates its own keytab with the service names of the explicit proxy. Nothing to prepare on a domain controller. Save the settings above first.') }}</p>
+            <p id="sacl_join_status"></p>
+            <div class="sacl-bar">
+                <button class="btn btn-primary" id="sacl_join" type="button"><i class="fa fa-sign-in"></i> {{ lang._('Join the domain') }}</button>
+                <button class="btn btn-default" id="sacl_leave" type="button"><i class="fa fa-sign-out"></i> {{ lang._('Leave the domain') }}</button>
+            </div>
+            <div id="sacl_join_result"></div>
+            <hr/>
+            <h3>{{ lang._('Or: keytab of a service account') }}</h3>
             <p class="text-muted">{{ lang._('The keytab (created on a domain controller with ktpass, see the setup guide) lets Squid check the Kerberos tickets of the users and read their groups, without any password. It is stored on the firewall only (not in config.xml or its backups): upload it again after a reinstall.') }}</p>
             <p id="sacl_kt_status"></p>
             <div class="sacl-bar">

@@ -24,7 +24,8 @@ def strings():
     for blk in re.findall(r"<OptionValues>(.*?)</OptionValues>", m, re.S):
         s |= set(re.findall(r">([^<>]+)</", blk))
     for f in glob.glob(os.path.join(APP, 'models/OPNsense/ProxyPolicies/*.php')) + \
-            glob.glob(os.path.join(APP, 'controllers/OPNsense/ProxyPolicies/Api/*.php')):
+            glob.glob(os.path.join(APP, 'controllers/OPNsense/ProxyPolicies/Api/*.php')) + \
+            glob.glob(os.path.join(APP, '..', '..', 'scripts', 'proxypolicies', '*.php')):
         s |= set(re.findall(r"L10n::t\(\s*'((?:[^'\\]|\\.)*)'", open(f).read()))
     return {x.replace("\\'", "'").strip() for x in s if x.strip()}
 

@@ -62,7 +62,7 @@
                 const $sel = $('#wiz_if').empty().append($('<option/>').val('').text('-'));
                 $.each(opts, function (key, o) {
                     ifNames[key] = o.value;
-                    $sel.append($('<option/>').val(key).text(o.value + (used[key] ? ' (' + T.used + ')' : '')).prop('disabled', !!used[key]));
+                    $sel.append($('<option/>').val(key).text(S.plain(o.value) + (used[key] ? ' (' + T.used + ')' : '')).prop('disabled', !!used[key]));
                 });
             });
         });
@@ -93,7 +93,7 @@
             const $sel = $('#wiz_address');
             $.each((data && data.rows) || [], function (i, r) {
                 addrNames[r.uuid] = r.name;
-                $sel.append($('<option/>').val(r.uuid).text(r.name + (r.fqdn ? ' (' + r.fqdn + ')' : '')));
+                $sel.append($('<option/>').val(r.uuid).text(S.plain(r.name) + (r.fqdn ? ' (' + S.plain(r.fqdn) + ')' : '')));
             });
         });
 
@@ -180,7 +180,7 @@
                     return;
                 }
                 $('.wiz-step, #wiz_nav').hide();
-                $('#wiz_done_msg').text(res.message || T.created);
+                $('#wiz_done_msg').text(S.plain(res.message) || T.created);
                 $('#wiz_done').show();
                 S.loadPending(true);
             });

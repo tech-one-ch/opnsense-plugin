@@ -4,6 +4,17 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.0 (2026-12-04)
+- **Join the Active Directory domain** as a computer account (Settings > Active Directory): the firewall creates its
+  computer account and its keytab with `msktutil` (new dependency), using an account allowed to add computers whose
+  password is never stored. Checks before (computer name not used by another machine, service names free) and after
+  (keytab works). Daily check of the computer password (changed every 30 days). Leave the domain deletes the account.
+- The Kerberos test uses the computer account when the keytab has one; the newest key version of each principal is shown.
+- Texts from the API are no longer escaped twice (`&lt;` shown instead of `<`): OPNsense already escapes API answers.
+- The Proxy menu icon is aligned with the other menu entries.
+- A new keytab (join, upload, password change) counts as a change, so Apply reloads Squid: its Kerberos helpers keep
+  the keytab in memory. The daily password change reloads Squid itself.
+
 ### 0.4.2 (2026-12-04)
 - Translation added for the tester message about clients given by MAC address.
 - Packages are ABI-independent (`PLUGIN_NO_ABI`): one package for every OPNsense version.

@@ -7,7 +7,7 @@ Plugins for [OPNsense](https://opnsense.org/) maintained by Tech-One. This is no
 | Plugin | Package | Version | Description |
 |---|---|---|---|
 | Repository bootstrap (`vendor/techone-repo`) | `techone-repo` | 0.2.0 | Adds the signed Tech-One package repository to a firewall |
-| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.4.2 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
+| [Proxy Policies](www/proxypolicies/README.md) | `os-proxypolicies` | 0.5.0 (work in progress) | Squid web proxy policies: per-network transparent / explicit mode, one rule list, Active Directory single sign-on, WPAD |
 
 ## Layout
 The repository follows the layout of the official [opnsense/plugins](https://github.com/opnsense/plugins) tree:
@@ -55,7 +55,7 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   not deployed (Pages needs a public repository on the free plan).
 - **Releases** (`tools/release.sh`, after each publication): one GitHub release per new package version, tag
   `<plugin>-v<version>` (e.g. `proxypolicies-v0.4.2`, `techone-repo-v0.2.0`), title and notes from CHANGELOG.md, the
-  package and its SHA-256 attached. An existing release is never changed; no release is marked "Latest".
+  package and its SHA-256 attached. An existing release is never changed; no release is marked "Latest" (0.x versions are pre-releases).
 - **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
   The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
   public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.
