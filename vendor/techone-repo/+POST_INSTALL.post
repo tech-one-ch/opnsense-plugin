@@ -1,0 +1,6 @@
+# techone-repo is a package, not a plugin. Version 0.2.0 shipped a firmware version file: a resync of the firmware
+# plugin list registered it as a configured plugin, shown under Plugins as "techone-repo (missing)". Take it out.
+if grep -q '<plugins>[^<]*techone-repo' /conf/config.xml 2> /dev/null && \
+    [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
+	/usr/local/opnsense/scripts/firmware/register.php resync > /dev/null 2>&1 || true
+fi

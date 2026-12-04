@@ -65,6 +65,14 @@ WRK="$STAGE/work"
 PATH="$STAGE/bin:$PATH" $MK PLUGIN_DEPENDS= DESTDIR="$WRK" WRKSRC="$WRK" install > /dev/null
 PATH="$STAGE/bin:$PATH" $MK PLUGIN_DEPENDS= DESTDIR="$WRK" WRKSRC="$WRK" metadata 2>&1 > /dev/null | \
   { grep -v 'unexpected operator' >&2 || true; }
+# not a plugin (no "os-" prefix, e.g. techone-repo): no /usr/local/opnsense/version file. The firmware registers every
+# package that has one as a configured plugin when it resyncs its plugin list (e.g. during an update on a box whose
+# setup wizard never finished), and lists it under Plugins as "(missing)". The metadata stays in the manifest annotations.
+case "$NAME" in
+  os-*) ;;
+  *) rm -f "$WRK/usr/local/opnsense/version/$($MK -V '${PLUGIN_NAME}')"
+     grep -v '^/usr/local/opnsense/version/' "$WRK/plist" > "$WRK/plist.new" && mv "$WRK/plist.new" "$WRK/plist" ;;
+esac
 # dependencies: the manifest target asks the local pkg database (empty on Linux); write them here instead
 awk 'BEGIN{skip=0} /^deps: \{$/{skip=1; next} skip && /^\}$/{skip=0; next} !skip' "$WRK/+MANIFEST" > "$WRK/+MANIFEST.new"
 mv "$WRK/+MANIFEST.new" "$WRK/+MANIFEST"

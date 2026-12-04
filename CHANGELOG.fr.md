@@ -4,6 +4,12 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.1 (2026-12-04)
+- Correction : le serveur web WPAD ne s'arrête plus après un redémarrage. Une génération de la configuration hors
+  Appliquer (le changement quotidien du mot de passe de l'ordinateur) supprimait la configuration du serveur WPAD,
+  rangée dans le même dossier : le serveur continuait de tourner jusqu'au redémarrage suivant, puis ne démarrait plus.
+  Le générateur ne touche plus à ce fichier.
+
 ### 0.5.0 (2026-12-04)
 - **Joindre le domaine Active Directory** comme compte ordinateur (Réglages > Active Directory) : le firewall crée son
   compte ordinateur et son keytab avec `msktutil` (nouvelle dépendance), à l'aide d'un compte autorisé à ajouter des
@@ -53,6 +59,11 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
   besoin et l'Apply est transactionnel (Squid vérifie la configuration avant tout changement).
 
 ## Amorçage du dépôt (`techone-repo`)
+
+### 0.2.1 (2026-12-04)
+- Plus de fichier de version du firmware : une resynchronisation de la liste des plugins (par exemple pendant une mise
+  à jour d'OPNsense) enregistrait le paquet comme plugin, affiché dans Système > Firmware > Plugins comme
+  « techone-repo (missing) » avec un bouton d'installation. L'installation de la 0.2.1 le retire de la liste.
 
 ### 0.2.0 (2026-12-04)
 - Renommé depuis `os-techone-repo` : ce n'est plus un plugin, il apparaît dans Packages (sans bouton de suppression).

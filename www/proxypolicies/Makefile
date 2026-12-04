@@ -1,5 +1,5 @@
 PLUGIN_NAME=		proxypolicies
-PLUGIN_VERSION=		0.5.0
+PLUGIN_VERSION=		0.5.1
 PLUGIN_COMMENT=		Proxy policies for Squid: per-network proxy mode, one rule list, Active Directory, WPAD
 PLUGIN_WWW=		https://github.com/tech-one-ch/opnsense-plugin
 PLUGIN_MAINTAINER=	contact@tech-one.ch
