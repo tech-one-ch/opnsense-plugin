@@ -205,7 +205,11 @@ function preflight(array $env, array $s)
     foreach ($s['names'] as $name) {
         foreach (ldap_accounts($env, $s, '(servicePrincipalName=HTTP/' . $name . ')') as $owner) {
             if (strcasecmp($owner, $s['computer'] . '$') != 0) {
-                $conflicts[] = "setspn -D HTTP/{$name} {$owner}";
+                // a ready-to-paste command only for plain account names (an AD name may contain "$(", which
+                // PowerShell would run); otherwise the account is shown as data, quoted, without a command
+                $conflicts[] = preg_match('/^[A-Za-z0-9._-]{1,64}\$?$/', $owner)
+                    ? "setspn -D HTTP/{$name} {$owner}"
+                    : "HTTP/{$name}: account " . json_encode($owner, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
         }
     }
