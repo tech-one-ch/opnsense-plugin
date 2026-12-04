@@ -294,8 +294,8 @@
         function loadGenerated() {
             ajaxGet(S.API + 'service/show', {}, function (data) {
                 data = data || {};
-                $('#generated_file').text(data.file || '');
-                $('#generated_content').text(data.content || T.empty);
+                $('#generated_file').text(S.plain(data.file || ''));
+                $('#generated_content').text(S.plain(data.content) || T.empty);
                 let html = '';
                 $.each(data.lists || [], function (i, f) {
                     html += '<details><summary><code>' + S.esc(f.file) + '</code> (' + S.esc(f.entries) + ' ' + S.esc(T.entries)

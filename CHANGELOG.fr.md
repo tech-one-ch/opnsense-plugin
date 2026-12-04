@@ -12,6 +12,9 @@
   de l'ordinateur (changé tous les 30 jours). Quitter le domaine supprime le compte.
 - Le test Kerberos utilise le compte ordinateur quand le keytab en contient un ; la clé la plus récente de chaque
   principal est affichée.
+- Les textes venant de l'API ne sont plus échappés deux fois (`&lt;` affiché au lieu de `<`) : OPNsense échappe déjà
+  les réponses de l'API.
+- L'icône du menu Proxy est alignée avec les autres entrées du menu.
 
 ### 0.4.2 (2026-12-04)
 - Traduction ajoutée pour le message du testeur sur les clients donnés par adresse MAC.

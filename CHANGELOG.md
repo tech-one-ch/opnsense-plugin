@@ -10,6 +10,8 @@
   password is never stored. Checks before (computer name not used by another machine, service names free) and after
   (keytab works). Daily check of the computer password (changed every 30 days). Leave the domain deletes the account.
 - The Kerberos test uses the computer account when the keytab has one; the newest key version of each principal is shown.
+- Texts from the API are no longer escaped twice (`&lt;` shown instead of `<`): OPNsense already escapes API answers.
+- The Proxy menu icon is aligned with the other menu entries.
 
 ### 0.4.2 (2026-12-04)
 - Translation added for the tester message about clients given by MAC address.

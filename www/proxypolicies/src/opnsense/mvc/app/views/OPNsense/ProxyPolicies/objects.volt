@@ -91,8 +91,8 @@
                                 });
                         }
                         $tb.append($('<tr/>').append(
-                            $('<td/>').append($('<b/>').text(r.name), r.url ? [$('<br/>'), $('<small class="text-muted"/>').text(r.url)] : ''),
-                            $('<td/>').text(r.description || ''),
+                            $('<td/>').append($('<b/>').text(S.plain(r.name)), r.url ? [$('<br/>'), $('<small class="text-muted"/>').text(S.plain(r.url))] : ''),
+                            $('<td/>').text(S.plain(r.description || '')),
                             $('<td class="text-right"/>').text(r.size !== undefined && r.size !== null ? r.size : ''),
                             $('<td class="text-right"/>').append($btn)));
                     });
