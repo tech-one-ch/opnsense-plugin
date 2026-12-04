@@ -99,6 +99,10 @@ were never released.
 
 ## Repository bootstrap (`techone-repo`)
 
+### 0.2.3 (2026-12-05)
+- The second signing key is now named `tech-one-2026-backup` (it was `tech-one-pkg2` in 0.2.2). Same key, only the
+  name of its fingerprint file changes.
+
 ### 0.2.2 (2026-12-05)
 - Second signing key trusted (`tech-one-pkg2`, kept offline): the repository can still be signed, and the first
   key revoked, if the key used by the publication is lost or stolen.

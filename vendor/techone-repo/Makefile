@@ -1,5 +1,5 @@
 PLUGIN_NAME=		techone-repo
-PLUGIN_VERSION=		0.2.2
+PLUGIN_VERSION=		0.2.3
 PLUGIN_COMMENT=		Package repository of the Tech-One OPNsense plugins
 PLUGIN_WWW=		https://github.com/tech-one-ch/opnsense-plugin
 PLUGIN_MAINTAINER=	contact@tech-one.ch
