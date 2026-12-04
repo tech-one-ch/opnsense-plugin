@@ -39,6 +39,7 @@ were never released.
 
 ### 0.2.0 (2026-12-04)
 - Renamed from `os-techone-repo`: not a plugin any more, listed under Packages (no remove button).
+- Repository address `https://opnsense-pkg.tech-one.ch/repo` (the former GitHub Pages address redirects to it).
 
 ### 0.1.0 (2026-12-03)
 - First version: configuration of the signed Tech-One repository and fingerprint of the 2026 signing key.

@@ -1,5 +1,5 @@
 Adds the signed package repository of the Tech-One OPNsense plugins
-(https://tech-one-ch.github.io/opnsense-plugin/). Once installed, the plugins
+(https://opnsense-pkg.tech-one.ch/). Once installed, the plugins
 of this repository are listed in System > Firmware > Plugins and installed and
 updated from there, like the official ones.
 

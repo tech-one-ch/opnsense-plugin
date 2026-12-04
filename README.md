@@ -20,7 +20,7 @@ one directory per plugin, `<category>/<plugin>/`, with:
 ## Install
 Add the Tech-One package repository once per firewall, as root (console or SSH):
 ```sh
-pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg
+pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg
 ```
 Then in **System > Firmware > Plugins**, check for updates: the plugins of this repository are listed with the
 official ones and are installed and updated from there. The repository is signed: the bootstrap package
@@ -28,7 +28,7 @@ official ones and are installed and updated from there. The repository is signed
 signing keys (`/usr/local/etc/pkg/fingerprints/TechOne`), and has a lower priority than the OPNsense repository. It is not a plugin (no `os-` prefix): it is listed under
 **Packages**, without a remove button, so that it is not removed by mistake. To remove the repository:
 `pkg delete techone-repo`. A firewall that installed the former `os-techone-repo` (0.1.0) switches with
-`pkg delete -y os-techone-repo && pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg`.
+`pkg delete -y os-techone-repo && pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg`.
 
 A package file can also be installed directly: `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 

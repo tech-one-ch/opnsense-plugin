@@ -41,6 +41,7 @@ Première version publiée dans ce dépôt. Les versions sont renumérotées : l
 
 ### 0.2.0 (2026-12-04)
 - Renommé depuis `os-techone-repo` : ce n'est plus un plugin, il apparaît dans Packages (sans bouton de suppression).
+- Adresse du dépôt `https://opnsense-pkg.tech-one.ch/repo` (l'ancienne adresse GitHub Pages y redirige).
 
 ### 0.1.0 (2026-12-03)
 - Première version : configuration du dépôt signé Tech-One et empreinte de la clé de signature 2026.

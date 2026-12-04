@@ -20,7 +20,7 @@ un dossier par plugin, `<catégorie>/<plugin>/`, avec :
 ## Installer
 Ajouter le dépôt de paquets Tech-One une fois par firewall, en root (console ou SSH) :
 ```sh
-pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg
+pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg
 ```
 Puis dans **Système > Firmware > Plugins**, vérifier les mises à jour : les plugins de ce dépôt apparaissent avec
 les officiels, et s'installent et se mettent à jour depuis là. Le dépôt est signé : le paquet d'amorçage
@@ -28,7 +28,7 @@ les officiels, et s'installent et se mettent à jour depuis là. Le dépôt est 
 signature (`/usr/local/etc/pkg/fingerprints/TechOne`), avec une priorité plus basse que le dépôt OPNsense. Ce n'est pas un plugin (pas de préfixe `os-`) : il apparaît
 dans **Packages**, sans bouton de suppression, pour ne pas être supprimé par erreur. Pour retirer le dépôt :
 `pkg delete techone-repo`. Un firewall qui avait installé l'ancien `os-techone-repo` (0.1.0) passe au nouveau avec
-`pkg delete -y os-techone-repo && pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg`.
+`pkg delete -y os-techone-repo && pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg`.
 
 Un fichier de paquet peut aussi s'installer directement : `pkg add /tmp/os-proxypolicies-<version>.pkg`.
 

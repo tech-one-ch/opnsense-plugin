@@ -62,7 +62,7 @@ code,pre{background:#f3f3f3;border-radius:4px}pre{padding:10px;overflow-x:auto}t
 Not an official OPNsense repository.</p>
 <h2>Add the repository (once per firewall)</h2>
 <p>As root on the firewall (console or SSH):</p>
-<pre>pkg add https://tech-one-ch.github.io/opnsense-plugin/techone-repo.pkg</pre>
+<pre>pkg add https://opnsense-pkg.tech-one.ch/techone-repo.pkg</pre>
 <p>To remove the repository later: <code>pkg delete techone-repo</code> (it is listed under Packages, not Plugins).</p>
 <p>Then in <b>System &gt; Firmware &gt; Plugins</b>: check for updates, the plugins below are listed and can be installed
 and updated from there.</p>
