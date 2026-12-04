@@ -175,7 +175,7 @@ pkg delete os-proxypolicies               # remove
 SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies   # -> dist/os-proxypolicies-<version>.pkg
 ```
 Le plugin suit l'arborescence d'`opnsense/plugins` (`Makefile` avec `PLUGIN_*`, `pkg-descr`, `src/`, scripts `+*`).
-`build-pkg.sh` télécharge `Mk/`, `Templates/` et `Scripts/` du tag `PLUGINS_TAG` d'`opnsense/plugins` (26.7 par défaut)
+`build-pkg.sh` télécharge `Mk/`, `Templates/` et `Scripts/` d'`opnsense/plugins` à un commit fixe dont la somme est vérifiée (tag 26.7)
 et lance `make package` sur l'hôte de construction (un hôte OPNsense/FreeBSD avec pkg, make et os-squid). Seul
 `/tmp/opnsense-plugin-build` y est utilisé et rien n'est installé. `MAKE_ARGS="PLUGIN_REVISION=1"` construit une
 révision.

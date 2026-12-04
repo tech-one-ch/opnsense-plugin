@@ -55,15 +55,18 @@ Ou sur une machine OPNsense / FreeBSD en SSH (nécessaire pour les plugins avec 
 ```sh
 SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
 ```
-`build-pkg.sh` utilise `Mk/`, `Templates/` et `Scripts/` du tag `PLUGINS_TAG` d'opnsense/plugins (26.7 par défaut).
+`build-pkg.sh` utilise `Mk/`, `Templates/` et `Scripts/` d'opnsense/plugins à un commit fixe (tag 26.7) et refuse le
+téléchargement si son SHA-256 diffère (`PLUGINS_COMMIT`, `PLUGINS_SHA256` dans le script : changer les deux ensemble).
 
 ## CI et publication
 - **CI** (`.github/workflows/ci.yml`, à chaque push et pull request) : `tools/ci-checks.sh` (syntaxe PHP et Python,
   auto-tests, shellcheck, XML, traductions françaises complètes, liens Markdown), puis une construction de test de
   tous les paquets (artefact `packages`).
-- **Publication** (`.github/workflows/pages.yml`, push sur `main` qui modifie un paquet) : construit tous les
-  paquets, crée le catalogue du dépôt signé avec le secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
-  `tools/sign.sh` : la clé n'est lue que par la commande de signature) et le déploie sur GitHub Pages. Un client ne
+- **Publication** (`.github/workflows/pages.yml`, push sur `main` qui modifie un paquet), en jobs séparés : `build`
+  construit tous les paquets sans aucun secret ; `sign` ne construit rien et signe le catalogue du dépôt avec le
+  secret `PKG_SIGNING_KEY` de l'environnement `signing` (`SIGN_ONLY=1 tools/build-repo.sh`, `tools/sign.sh` : la clé
+  est un fichier lu par la seule commande de signature, et l'outil pkg de ce job est compilé dans le job) ; `deploy`
+  met le résultat sur GitHub Pages. Les actions sont figées par commit. Un client ne
   voit une nouvelle version que si `PLUGIN_VERSION` change. Tant que le repo GitHub est privé, le dépôt est construit et signé mais pas
   déployé (Pages demande un repo public avec le plan gratuit).
 - **Releases** (`tools/release.sh`, après chaque publication) : une release GitHub par nouvelle version de plugin,
@@ -72,9 +75,12 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   release de plugin la plus récente. Le paquet d'amorçage (`techone-repo`) n'a pas de release (depuis la 0.2.1) : il se
   télécharge sur le site.
 - **Clés de signature** : clés publiques dans `keys/`, leurs empreintes dans `vendor/techone-repo`
-  (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
-  changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de
-  `vendor/techone-repo`, publier, puis changer le secret.
+  (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas ou liste
+  comme révoquée, et vérifie que chaque empreinte a sa clé publique dans `keys/`. Pour changer de clé : ajouter la
+  nouvelle clé publique avec `tools/add-key.sh`, monter la version de `vendor/techone-repo`, publier, puis changer le
+  secret. Pour révoquer une clé : déplacer son fichier de `fingerprints/TechOne/trusted/` vers `revoked/` (sa clé
+  publique reste dans `keys/`), monter la version de `vendor/techone-repo` et publier avec une autre clé de confiance ;
+  un firewall refuse la clé révoquée dès qu'il a ce nouveau paquet d'amorçage.
 
 ## Branches
 - `dev` : développement ; tout changement arrive d'abord ici (la CI tourne à chaque push).

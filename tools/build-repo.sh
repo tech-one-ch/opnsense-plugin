@@ -5,45 +5,86 @@
 #   public/techone-repo.pkg      bootstrap package (repository configuration + key fingerprints), stable name
 #   public/index.html            install instructions
 # Usage: PKG=/path/to/pkg PKG_SIGNING_KEY_FILE=/path/to/key tools/build-repo.sh [output-dir]
-#        UNSIGNED=1 tools/build-repo.sh       test build without signature (never publish it)
+#        UNSIGNED=1 tools/build-repo.sh       build without signature (a test build, or the first half of a publication)
+#        SIGN_ONLY=1 PKG_SIGNING_KEY_FILE=... tools/build-repo.sh <output-dir>
+#                                             second half: signs the catalogue of an unsigned build. Nothing is built
+#                                             and no third-party build file runs: only pkg and tools/sign.sh see the key.
 set -eu
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$HERE/public}"
 PKG="${PKG:?PKG: path of the FreeBSD pkg tool (tools/build-pkg-tool.sh)}"
-TRUSTED="$HERE/vendor/techone-repo/src/etc/pkg/fingerprints/TechOne/trusted"
+FPDIR="$HERE/vendor/techone-repo/src/etc/pkg/fingerprints/TechOne"
+TRUSTED="$FPDIR/trusted"
+REVOKED="$FPDIR/revoked"
 export PKG
+if [ -n "${SIGN_ONLY:-}" ] && [ -n "${UNSIGNED:-}" ]; then echo "SIGN_ONLY and UNSIGNED exclude each other" >&2; exit 1; fi
+# the output directory is deleted and rebuilt: only a new directory, an empty one or a previous output
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+if [ -e "$OUT" ] && [ ! -d "$OUT/repo/All" ] && [ -n "$(ls -A "$OUT" 2> /dev/null || echo x)" ]; then
+  echo "$OUT: exists and is not a previous output of this script (no repo/All): not touched" >&2; exit 1
+fi
 
 # 1. trust: the signing key must be one of the keys the bootstrap package trusts
 if [ -z "${UNSIGNED:-}" ]; then
   KEY="${PKG_SIGNING_KEY_FILE:?PKG_SIGNING_KEY_FILE: path of the private signing key (or UNSIGNED=1)}"
   FP="$(openssl rsa -in "$KEY" -pubout 2> /dev/null | sha256sum | cut -d' ' -f1)"
+  [ "$FP" != "$(printf '' | sha256sum | cut -d' ' -f1)" ] || { echo "$KEY: not a private RSA key" >&2; exit 1; }
   grep -qs "\"$FP\"" "$TRUSTED"/* || {
     echo "the signing key (fingerprint $FP) is not trusted by vendor/techone-repo: tools/add-key.sh" >&2; exit 1; }
+  if grep -qs "\"$FP\"" "$REVOKED"/*; then
+    echo "the signing key (fingerprint $FP) is revoked in vendor/techone-repo" >&2; exit 1
+  fi
 fi
+# every public key of keys/ is trusted or revoked, and every fingerprint has its public key in keys/
+PUBS=""
 for pub in "$HERE"/keys/*.pub; do
   [ -f "$pub" ] || continue
   fp="$(sha256sum "$pub" | cut -d' ' -f1)"
-  grep -qs "\"$fp\"" "$TRUSTED"/* || { echo "keys/$(basename "$pub"): no fingerprint in vendor/techone-repo" >&2; exit 1; }
+  PUBS="$PUBS $fp"
+  grep -qs "\"$fp\"" "$TRUSTED"/* "$REVOKED"/* || {
+    echo "keys/$(basename "$pub"): no fingerprint in vendor/techone-repo" >&2; exit 1; }
+done
+for t in "$TRUSTED"/* "$REVOKED"/*; do
+  [ -f "$t" ] || continue
+  fp="$(sed -n 's/^fingerprint: "\(.*\)"/\1/p' "$t")"
+  case "$fp" in
+    "") echo "${t#"$HERE"/}: no fingerprint" >&2; exit 1 ;;
+  esac
+  case " $PUBS " in
+    *" $fp "*) ;;
+    *) echo "${t#"$HERE"/}: no public key with this fingerprint in keys/" >&2; exit 1 ;;
+  esac
+  case "$t" in
+    "$TRUSTED"/*) if grep -qs "\"$fp\"" "$REVOKED"/*; then
+        echo "${t#"$HERE"/}: this fingerprint is also in revoked/" >&2; exit 1
+      fi ;;
+  esac
 done
 
 # 2. packages of every plugin (<category>/<plugin>/Makefile)
-rm -rf "$OUT" "$HERE/dist"
-mkdir -p "$OUT/repo/All"
-for mk in "$HERE"/*/*/Makefile; do
-  dir="$(dirname "$mk")"
-  plugin="${dir#"$HERE"/}"
-  [ -d "$dir/src" ] || continue
-  echo ">>> $plugin"
-  "$HERE/build-pkg.sh" "$plugin" > /dev/null
-done
-mv "$HERE"/dist/*.pkg "$OUT/repo/All/"
-rmdir "$HERE/dist"
+if [ -n "${SIGN_ONLY:-}" ]; then
+  ls "$OUT"/repo/All/*.pkg > /dev/null 2>&1 || { echo "$OUT/repo/All: no package to sign (UNSIGNED=1 build first)" >&2; exit 1; }
+  # the catalogue is created again from the packages
+  find "$OUT/repo" -mindepth 1 -maxdepth 1 ! -name All -exec rm -rf {} +
+else
+  rm -rf "$OUT" "$HERE/dist"
+  mkdir -p "$OUT/repo/All"
+  for mk in "$HERE"/*/*/Makefile; do
+    dir="$(dirname "$mk")"
+    plugin="${dir#"$HERE"/}"
+    [ -d "$dir/src" ] || continue
+    echo ">>> $plugin"
+    "$HERE/build-pkg.sh" "$plugin" > /dev/null
+  done
+  mv "$HERE"/dist/*.pkg "$OUT/repo/All/"
+  rmdir "$HERE/dist"
+fi
 
 # 3. repository catalogue, signed (the private key is only read by tools/sign.sh)
 if [ -n "${UNSIGNED:-}" ]; then
   "$PKG" repo -q "$OUT/repo"
 else
-  "$PKG" repo -q "$OUT/repo" signing_command: "$HERE/tools/sign.sh"
+  PKG_SIGNING_KEY_FILE="$KEY" "$PKG" repo -q "$OUT/repo" signing_command: "$HERE/tools/sign.sh"
 fi
 
 # 4. bootstrap package under a stable name, web page

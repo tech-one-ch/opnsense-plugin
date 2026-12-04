@@ -55,15 +55,18 @@ Or on an OPNsense / FreeBSD host over SSH (needed for plugins with compiled part
 ```sh
 SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
 ```
-`build-pkg.sh` uses `Mk/`, `Templates/` and `Scripts/` of the opnsense/plugins tag `PLUGINS_TAG` (default 26.7).
+`build-pkg.sh` uses `Mk/`, `Templates/` and `Scripts/` of opnsense/plugins at a fixed commit (tag 26.7) and refuses
+the download if its SHA-256 differs (`PLUGINS_COMMIT`, `PLUGINS_SHA256` in the script: change both together).
 
 ## CI and publishing
 - **CI** (`.github/workflows/ci.yml`, every push and pull request): `tools/ci-checks.sh` (PHP and Python syntax,
   self-tests, shellcheck, XML, French translations complete, Markdown links), then a test build of every package
   (artifact `packages`).
-- **Publishing** (`.github/workflows/pages.yml`, push to `main` that changes a package): builds every package,
-  creates the repository catalogue signed with the secret `PKG_SIGNING_KEY` (`tools/build-repo.sh`,
-  `tools/sign.sh`: the key is only read by the signing command) and deploys it on GitHub Pages. A client only sees a
+- **Publishing** (`.github/workflows/pages.yml`, push to `main` that changes a package), in separate jobs: `build`
+  builds every package without any secret; `sign` builds nothing and signs the repository catalogue with the secret
+  `PKG_SIGNING_KEY` of the environment `signing` (`SIGN_ONLY=1 tools/build-repo.sh`, `tools/sign.sh`: the key is a
+  file read by the signing command only, and the pkg tool of this job is compiled in the job); `deploy` puts the
+  result on GitHub Pages. The actions are pinned by commit. A client only sees a
   new version when `PLUGIN_VERSION` changes. While the GitHub repository is private the repository is built and signed but
   not deployed (Pages needs a public repository on the free plan).
 - **Releases** (`tools/release.sh`, after each publication): one GitHub release per new plugin version, tag
@@ -71,8 +74,11 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   attached. An existing release is never changed and is never a pre-release; "Latest" goes to the newest plugin release.
   The repository bootstrap (`techone-repo`) has no release (since 0.2.1): it is downloaded from the site.
 - **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
-  The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
-  public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.
+  The build refuses to publish with a key the bootstrap package does not trust or lists as revoked, and checks
+  that every fingerprint has its public key in `keys/`. To change the key: add the new public key with
+  `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret. To revoke a key: move its file
+  from `fingerprints/TechOne/trusted/` to `revoked/` (its public key stays in `keys/`), bump `vendor/techone-repo`
+  and publish with another trusted key; a firewall refuses the revoked key once it has this new bootstrap package.
 
 ## Branches
 - `dev`: development; every change lands here first (CI runs on every push).
