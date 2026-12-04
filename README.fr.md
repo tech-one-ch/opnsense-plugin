@@ -53,9 +53,11 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   `tools/sign.sh` : la clé n'est lue que par la commande de signature) et le déploie sur GitHub Pages. Un client ne
   voit une nouvelle version que si `PLUGIN_VERSION` change. Tant que le repo GitHub est privé, le dépôt est construit et signé mais pas
   déployé (Pages demande un repo public avec le plan gratuit).
-- **Releases** (`tools/release.sh`, après chaque publication) : une release GitHub par nouvelle version de paquet,
-  tag `<plugin>-v<version>` (ex. `proxypolicies-v0.4.2`, `techone-repo-v0.2.0`), titre et notes repris de
-  CHANGELOG.md, le paquet et son SHA-256 joints. Une release existante n'est jamais modifiée et n'est jamais une pre-release ; « Latest » va à la release de plugin la plus récente, jamais à `techone-repo`.
+- **Releases** (`tools/release.sh`, après chaque publication) : une release GitHub par nouvelle version de plugin,
+  tag `<plugin>-v<version>` (ex. `proxypolicies-v0.4.2`), titre et notes repris de CHANGELOG.md, le paquet et son
+  SHA-256 joints. Une release existante n'est jamais modifiée et n'est jamais une pre-release ; « Latest » va à la
+  release de plugin la plus récente. Le paquet d'amorçage (`techone-repo`) n'a pas de release (depuis la 0.2.1) : il se
+  télécharge sur le site.
 - **Clés de signature** : clés publiques dans `keys/`, leurs empreintes dans `vendor/techone-repo`
   (`tools/add-key.sh`). La construction refuse de publier avec une clé que le paquet d'amorçage ne connaît pas. Pour
   changer de clé : ajouter la nouvelle clé publique avec `tools/add-key.sh`, monter la version de

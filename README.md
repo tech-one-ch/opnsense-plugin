@@ -53,9 +53,10 @@ SSH_CMD="ssh root@build-host" ./build-pkg.sh www/proxypolicies
   `tools/sign.sh`: the key is only read by the signing command) and deploys it on GitHub Pages. A client only sees a
   new version when `PLUGIN_VERSION` changes. While the GitHub repository is private the repository is built and signed but
   not deployed (Pages needs a public repository on the free plan).
-- **Releases** (`tools/release.sh`, after each publication): one GitHub release per new package version, tag
-  `<plugin>-v<version>` (e.g. `proxypolicies-v0.4.2`, `techone-repo-v0.2.0`), title and notes from CHANGELOG.md, the
-  package and its SHA-256 attached. An existing release is never changed and is never a pre-release; "Latest" goes to the newest plugin release, never to `techone-repo`.
+- **Releases** (`tools/release.sh`, after each publication): one GitHub release per new plugin version, tag
+  `<plugin>-v<version>` (e.g. `proxypolicies-v0.4.2`), title and notes from CHANGELOG.md, the package and its SHA-256
+  attached. An existing release is never changed and is never a pre-release; "Latest" goes to the newest plugin release.
+  The repository bootstrap (`techone-repo`) has no release (since 0.2.1): it is downloaded from the site.
 - **Signing keys**: public keys in `keys/`, their fingerprints in `vendor/techone-repo` (`tools/add-key.sh`).
   The build refuses to publish with a key the bootstrap package does not trust. To change the key: add the new
   public key with `tools/add-key.sh`, bump `vendor/techone-repo`, publish, then change the secret.
