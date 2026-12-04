@@ -3,7 +3,7 @@
         <id>proxypolicies.auth.realm</id>
         <label>Realm</label>
         <type>text</type>
-        <help>Active Directory domain in capital letters, e.g. EXAMPLE.LOCAL. Then upload the keytab of the service account below, test, and choose "Active Directory" in the networks that must authenticate (explicit proxy only).</help>
+        <help>Active Directory domain in capital letters, e.g. EXAMPLE.LOCAL. Then join the domain (computer account) or upload the keytab of a service account below, test, and choose "Active Directory" in the networks that must authenticate (explicit proxy only).</help>
     </field>
     <field>
         <id>proxypolicies.auth.kdcs</id>
@@ -18,5 +18,23 @@
         <label>Group cache (minutes)</label>
         <type>text</type>
         <help>How long a group membership answer is kept before asking Active Directory again (a user added to a group gets access after at most this delay).</help>
+    </field>
+    <field>
+        <id>proxypolicies.auth.join_computer</id>
+        <label>Computer name (join)</label>
+        <type>text</type>
+        <help>Name of the computer account of the firewall in Active Directory, at most 15 characters. Empty = the host name of the firewall.</help>
+    </field>
+    <field>
+        <id>proxypolicies.auth.join_ou</id>
+        <label>Organizational unit (join)</label>
+        <type>text</type>
+        <help>Optional: where to create the computer account, relative to the domain, e.g. OU=Firewalls. Empty = the default container of Active Directory (Computers).</help>
+    </field>
+    <field>
+        <id>proxypolicies.auth.join_rotate</id>
+        <label>Change the computer password</label>
+        <type>checkbox</type>
+        <help>Joined computer only: change the password of the computer account every 30 days (daily check), like a Windows member. The previous keys stay in the keytab, users are not disturbed.</help>
     </field>
 </form>

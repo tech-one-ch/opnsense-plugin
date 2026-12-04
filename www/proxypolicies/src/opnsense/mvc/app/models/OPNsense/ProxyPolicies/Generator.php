@@ -1646,7 +1646,9 @@ class Generator
         exec('/usr/bin/timeout 10 /usr/local/bin/klist -k ' . escapeshellarg('FILE:' . $file) . ' 2>/dev/null', $out);
         $res = [];
         foreach ($out as $line) {
-            if (preg_match('/^\s*(\d+)\s+(\S+@\S+)\s*$/', $line, $m) && !isset($res[$m[2]])) {
+            // several key versions of a principal (computer password changed, old keys kept): the newest one
+            if (preg_match('/^\s*(\d+)\s+(\S+@\S+)\s*$/', $line, $m)
+                && (!isset($res[$m[2]]) || (int)$m[1] > $res[$m[2]]['kvno'])) {
                 $res[$m[2]] = ['principal' => $m[2], 'kvno' => (int)$m[1]];
             }
         }
@@ -1678,10 +1680,19 @@ class Generator
             $steps[] = ['ok' => false, 'text' => L10n::t('No keytab: upload the keytab of the service account.'), 'detail' => ''];
             return $done($steps);
         }
-        $principal = $principals[0]['principal'];
+        // joined computer (keytab of msktutil): authenticate as the computer account NAME$, the HTTP/... entries are
+        // service principals only; uploaded keytab of a service account: its (first) principal
+        $entry = $principals[0];
+        foreach ($principals as $p) {
+            if (preg_match('/\$@/', $p['principal'])) {
+                $entry = $p;
+                break;
+            }
+        }
+        $principal = $entry['principal'];
         $realm_ok = substr($principal, -strlen('@' . $ad['realm'])) === '@' . $ad['realm'];
         $steps[] = ['ok' => $realm_ok, 'text' => sprintf(L10n::t('Keytab principal: %s (key version %d).'), $principal,
-            $principals[0]['kvno']), 'detail' => $realm_ok ? '' : sprintf(L10n::t('Its realm is not %s.'), $ad['realm'])];
+            $entry['kvno']), 'detail' => $realm_ok ? '' : sprintf(L10n::t('Its realm is not %s.'), $ad['realm'])];
         $conf = tempnam('/tmp', 'sacl_krb5');
         $cc = tempnam('/tmp', 'sacl_cc');
         file_put_contents($conf, self::krb5Conf($ad));

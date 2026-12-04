@@ -587,6 +587,56 @@ class ServiceController extends ApiControllerBase
     }
 
     /**
+     * Active Directory, computer account (msktutil): joined computer, its keytab principals, DNS names of the proxy.
+     */
+    public function adStatusAction()
+    {
+        $res = json_decode(trim((new Backend())->configdRun('proxypolicies adstatus')), true);
+        return is_array($res) ? $res : ['status' => 'failed', 'message' => 'no answer from configd'];
+    }
+
+    /**
+     * Active Directory: join the domain (POST user, password) or leave it (same, deletes the computer account).
+     * The credentials go to the backend in a file readable by root only, deleted by the backend at once; they are
+     * never stored, logged or passed on a command line.
+     */
+    public function adJoinAction()
+    {
+        return $this->adRun('adjoin');
+    }
+
+    public function adLeaveAction()
+    {
+        return $this->adRun('adleave');
+    }
+
+    private function adRun($action)
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $user = trim((string)$this->request->getPost('user'));
+        $password = (string)$this->request->getPost('password');
+        if ($user === '' || $password === '') {
+            return ['status' => 'failed', 'message' => L10n::t('Enter the user name and the password.')];
+        }
+        $dir = '/var/proxypolicies/adjoin';
+        $umask = umask(0077);
+        @mkdir($dir, 0700, true);
+        $file = $dir . '/' . bin2hex(random_bytes(12)) . '.json';
+        $written = file_put_contents($file, json_encode(['user' => $user, 'password' => $password, 'fr' => L10n::isFrench()]));
+        umask($umask);
+        unset($password);
+        if ($written === false) {
+            return ['status' => 'failed', 'message' => 'cannot write the request'];
+        }
+        $res = json_decode(trim((new Backend())->configdpRun("proxypolicies {$action}", [$file], false, 300)), true);
+        // the backend deletes the request; never leave it behind (configd error, timeout)
+        @unlink($file);
+        return is_array($res) ? $res : ['status' => 'failed', 'message' => 'no answer from configd'];
+    }
+
+    /**
      * Active Directory: test the saved settings and the keytab (ticket of the service, key version in AD) and,
      * when given, the membership of a user in a group (POST user, group).
      */

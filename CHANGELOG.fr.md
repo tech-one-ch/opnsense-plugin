@@ -4,6 +4,15 @@
 
 ## Proxy Policies (`os-proxypolicies`)
 
+### 0.5.0 (2026-12-04)
+- **Joindre le domaine Active Directory** comme compte ordinateur (Réglages > Active Directory) : le firewall crée son
+  compte ordinateur et son keytab avec `msktutil` (nouvelle dépendance), à l'aide d'un compte autorisé à ajouter des
+  ordinateurs dont le mot de passe n'est jamais enregistré. Vérifications avant (nom d'ordinateur non utilisé par une
+  autre machine, noms de service libres) et après (le keytab fonctionne). Vérification quotidienne du mot de passe
+  de l'ordinateur (changé tous les 30 jours). Quitter le domaine supprime le compte.
+- Le test Kerberos utilise le compte ordinateur quand le keytab en contient un ; la clé la plus récente de chaque
+  principal est affichée.
+
 ### 0.4.2 (2026-12-04)
 - Traduction ajoutée pour le message du testeur sur les clients donnés par adresse MAC.
 - Paquets indépendants de la version (`PLUGIN_NO_ABI`) : un seul paquet pour toutes les versions d'OPNsense.

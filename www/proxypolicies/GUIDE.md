@@ -120,6 +120,25 @@ What it does: a domain-joined Windows PC uses the proxy **without typing a passw
 browsing (shown in the Log), and rules can target **AD groups**.
 It only works in **explicit** mode: in transparent mode the proxy cannot ask for credentials.
 
+### 7.0 Simplest: join the domain (computer account)
+Since 0.5.0 the firewall can join Active Directory like a Windows member: it creates **its own computer account** and
+its keytab, so nothing has to be prepared on a domain controller (sections 7.1 points 2 and 3 are then not needed).
+1. **DNS**: an A record for the proxy name, e.g. `proxy.example.lan`, and the networks set to Active Directory use a
+   shared explicit address with that name (Objects > Explicit proxy addresses).
+2. Settings > **Active Directory**: **Realm**, optionally **Computer name** (default: the host name of the firewall;
+   it must be unique in the domain) and **Organizational unit** (e.g. `OU=Firewalls`), Save.
+3. **Join the domain**: give an account allowed to add computers (by default any domain user can add up to 10) and
+   its password. The password is only used for this operation and never stored.
+4. The plugin checks that the computer name and the service name `HTTP/proxy.example.lan` are free, creates the
+   computer account, writes the keytab, checks it, then shows the steps. Click **Apply**.
+5. The password of the computer account is changed every 30 days (daily check), like a Windows member; the previous
+   keys stay in the keytab, users are not disturbed.
+
+If the service name already belongs to another account (for example the service account of section 7.1), the join
+stops and says which one: remove the name from that account first on a domain controller
+(`setspn -D HTTP/proxy.example.lan svc-proxy`), then join. **Leave the domain** deletes the computer account (an
+account allowed to delete it is asked) and the keytab.
+
 ### 7.1 Active Directory side (on a domain controller, PowerShell as a domain administrator)
 1. **DNS**: an A record for the proxy name, e.g. `proxy.example.lan` → the explicit proxy address.
 2. **Service account**: a normal user, e.g. `svc-proxy`, with a password that never expires, and on the "Account" tab
