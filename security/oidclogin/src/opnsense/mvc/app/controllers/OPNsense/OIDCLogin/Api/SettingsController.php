@@ -76,6 +76,22 @@ class SettingsController extends ApiMutableModelControllerBase
         }
     }
 
+    /* bindings local user <-> provider subject: list and delete only (recorded at login) */
+    public function searchBindingAction()
+    {
+        $result = $this->searchBase('bindings.binding', null, 'username');
+        $providers = Settings::providers();
+        foreach ($result['rows'] ?? [] as $i => $row) {
+            $result['rows'][$i]['provider'] = $providers[$row['provider']]['name'] ?? $row['provider'];
+        }
+        return $result;
+    }
+
+    public function delBindingAction($uuid)
+    {
+        return $this->delBase('bindings.binding', $uuid);
+    }
+
     /**
      * General status: callback URL for the host of this request, web GUI authentication servers.
      */

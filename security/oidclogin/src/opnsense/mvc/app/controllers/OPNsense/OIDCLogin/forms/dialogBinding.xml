@@ -1,0 +1,22 @@
+<form>
+    <field>
+        <id>binding.username</id>
+        <label>Local user</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>binding.provider</id>
+        <label>Provider</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>binding.subject</id>
+        <label>Subject (sub)</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>binding.created</id>
+        <label>First login</label>
+        <type>text</type>
+    </field>
+</form>

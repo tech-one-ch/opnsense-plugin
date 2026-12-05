@@ -14,7 +14,7 @@ class OIDCLogin extends BaseModel
     public function performValidation($validateFullModel = false)
     {
         $messages = parent::performValidation($validateFullModel);
-        foreach ($this->providers->provider->iterateItems() as $node) {
+        foreach ($this->providers->provider->iterateItems() as $uuid => $node) {
             if (!$validateFullModel && !$node->isFieldChanged()) {
                 continue;
             }
@@ -24,6 +24,13 @@ class OIDCLogin extends BaseModel
                 $messages->appendMessage(new Message(
                     L10n::t('The issuer must be an HTTPS URL (plain HTTP only with "Allow HTTP", for tests).'),
                     $ref . '.issuer'
+                ));
+            }
+            if (in_array((string)$node->username_transform, ['strip_domain', 'strip_domain_lower'], true) &&
+                (string)$node->email_domains === '') {
+                $messages->appendMessage(new Message(
+                    L10n::t('Removing the @domain part needs the list of accepted e-mail domains (else alice@other.example would become the local user alice).'),
+                    $ref . '.email_domains'
                 ));
             }
             if ((string)$node->create_users === '1' && (string)$node->sync_groups === '' &&

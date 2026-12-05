@@ -74,6 +74,14 @@
                         <strip_domain_lower>Without the @domain part, lower case</strip_domain_lower>
                     </OptionValues>
                 </username_transform>
+                <email_domains type="CSVListField">
+                    <Mask>/^([a-z0-9.-]{1,253})(,[a-z0-9.-]{1,253}){0,49}$/i</Mask>
+                    <ValidationMessage>E-mail domains: up to 50 domain names.</ValidationMessage>
+                </email_domains>
+                <bind_subject type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </bind_subject>
                 <groups_claim type="TextField">
                     <Default>groups</Default>
                     <Mask>/^[A-Za-z0-9_:.\/-]{0,64}$/</Mask>
@@ -100,5 +108,20 @@
                 <description type="DescriptionField"/>
             </provider>
         </providers>
+        <bindings>
+            <!-- local user <-> provider subject (sub), recorded at the first login when bind_subject is on -->
+            <binding type="ArrayField">
+                <provider type="TextField">
+                    <Required>Y</Required>
+                </provider>
+                <subject type="TextField">
+                    <Required>Y</Required>
+                </subject>
+                <username type="TextField">
+                    <Required>Y</Required>
+                </username>
+                <created type="TextField"/>
+            </binding>
+        </bindings>
     </items>
 </model>

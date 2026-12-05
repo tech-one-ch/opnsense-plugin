@@ -126,7 +126,8 @@ class LoginFlow
             'nonce' => Jwt::b64urlEncode(random_bytes(32)),
             'verifier' => Jwt::b64urlEncode(random_bytes(48)),
             'redirect_uri' => $redirectUri,
-            'redir' => is_string($redir) ? $redir : '',
+            /* the core filter already refuses schemes, hosts, "//", "\" and ".."; checked again here */
+            'redir' => is_string($redir) && preg_match('#^/(?![/\\\\])[\x21-\x7e]{0,2047}$#', $redir) ? $redir : '',
             'time' => time(),
         ];
         $url = $client->authorizeUrl($redirectUri, $state, $entry['nonce'], $entry['verifier']);
@@ -184,6 +185,19 @@ class LoginFlow
         if (!is_string($value) || $value === '') {
             throw new OIDCException("no \"{$provider['username_claim']}\" claim (user name) for subject {$claims['sub']}", 'denied');
         }
+        if (strlen($claims['sub']) > 255) {
+            throw new OIDCException('subject (sub) longer than 255 characters');
+        }
+        if (!empty($provider['email_domains'])) {
+            $at = strrpos($value, '@');
+            if ($at === false || !in_array(strtolower(substr($value, $at + 1)), $provider['email_domains'], true)) {
+                throw new OIDCException('user name ' . substr($value, 0, 100) . ' is not in an accepted e-mail domain', 'denied');
+            }
+        }
+        if (array_key_exists('email_verified', $claims) && ($provider['username_claim'] === 'email' ||
+            ($claims['email'] ?? null) === $value) && $claims['email_verified'] !== true && $claims['email_verified'] !== 'true') {
+            throw new OIDCException('e-mail address ' . substr($value, 0, 100) . ' not verified by the provider', 'denied');
+        }
         $username = $value;
         if (in_array($provider['username_transform'], ['strip_domain', 'strip_domain_lower'], true)) {
             $username = explode('@', $username)[0];
@@ -203,6 +217,8 @@ class LoginFlow
         if (!empty($provider['required_groups']) && empty(array_intersect($provider['required_groups'], $groups))) {
             throw new OIDCException("user {$username} is in none of the required groups", 'denied');
         }
+        /* before any change (user creation, groups): the binding of this user name must match */
+        $newBinding = $provider['bind_subject'] && Bindings::check($provider['uuid'], $claims['sub'], $username);
         $local = $this->localUser($username);
         if (!$provider['allow_root'] && ($username === 'root' || ($local !== null && (string)$local->scope === 'system'))) {
             throw new OIDCException("user {$username} is a system account (allow it in the provider settings)", 'denied');
@@ -231,6 +247,10 @@ class LoginFlow
         $service->setUserName((string)$local->name);
         if (!$service->checkConstraints()) {
             throw new OIDCException("user {$username} may not log in to the web GUI", 'denied');
+        }
+        if ($newBinding) {
+            Bindings::add($provider['uuid'], $claims['sub'], (string)$local->name);
+            $this->log(sprintf("local user '%s' bound to subject %s", (string)$local->name, $claims['sub']), LOG_NOTICE);
         }
         return (string)$local->name;
     }

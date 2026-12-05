@@ -20,9 +20,17 @@
         };
         let names = {};
 
-        function text(t) {
-            return $('<div/>').text(t).html();
+        /* the translator HTML-escapes its strings: back to plain text for .text() */
+        function plain(t) {
+            return String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
         }
+
+        function text(t) {
+            return $('<div/>').text(plain(t)).html();
+        }
+        $.each(T, function (k, v) {
+            T[k] = plain(v);
+        });
 
         function loadStatus() {
             ajaxGet(API + 'status', {}, function (st) {
@@ -66,6 +74,18 @@
             loadStatus();
         });
 
+        $('#{{ formGridBinding["table_id"] }}').UIBootgrid({
+            search: API + 'search_binding',
+            del: API + 'del_binding/',
+            options: {
+                formatters: {
+                    commands: function (column, row) {
+                        return '<button type="button" class="btn btn-xs btn-default command-delete bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-trash-o"></span></button>';
+                    }
+                }
+            }
+        });
+
         $(document).on('click', '.oidc-test', function () {
             const uuid = $(this).data('row-id');
             ajaxCall(API + 'test_provider/' + uuid, {}, function (res) {
@@ -103,6 +123,14 @@
         <div id="oidcStatus" style="margin-top: 10px;"></div>
     </div>
     {{ partial('layout_partials/base_bootgrid_table', formGridProvider) }}
+</div>
+
+<div class="content-box" style="margin-top: 20px;">
+    <div class="alert alert-info" role="alert" style="margin: 10px;">
+        <b>{{ lang._('Bound users') }}</b>:
+        {{ lang._('provider account (subject) of each local user, recorded at its first login. Delete a line to allow another provider account to log in as this user (e.g. account recreated at the provider).') }}
+    </div>
+    {{ partial('layout_partials/base_bootgrid_table', formGridBinding) }}
 </div>
 
 {{ partial('layout_partials/base_dialog', ['fields': formDialogProvider, 'id': formGridProvider['edit_dialog_id'], 'label': lang._('Edit provider')]) }}
