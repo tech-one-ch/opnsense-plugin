@@ -2,6 +2,22 @@
 
 [Version française](CHANGELOG.fr.md)
 
+## OIDC Login (`os-oidclogin`)
+
+### 0.1.0 (work in progress)
+First version.
+- Web GUI login with OpenID Connect providers (authorization code flow with PKCE), several providers, each one an
+  authentication server of System > Settings > Administration (selected there to appear on the login page).
+- ID token verification: RS256/384/512, ES256/384/512, HS256/384/512; issuer, audience, expiry, nonce; key rotation.
+- User mapping: user name claim with optional transformation, accepted e-mail domains, verified e-mail addresses,
+  required groups, binding of each local user to its provider account, system accounts refused by default.
+- Optional user creation and group synchronization from the groups claim (same code as the LDAP group sync of the
+  core).
+- HTTPS required, optional trusted CA (pinned) per provider, write-only client secret.
+- Safeguards: a provider that is the only web GUI login method cannot be deleted or disabled; uninstalling removes
+  the providers from the web GUI authentication servers.
+- Settings page with a provider test, list of bound users; English and French.
+
 ## Proxy Policies (`os-proxypolicies`)
 
 ### 0.6.0 (2026-12-05)

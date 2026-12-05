@@ -2,6 +2,25 @@
 
 [English version](CHANGELOG.md)
 
+## OIDC Login (`os-oidclogin`)
+
+### 0.1.0 (en cours de développement)
+Première version.
+- Connexion à l'interface web avec des fournisseurs OpenID Connect (flux « authorization code » avec PKCE), plusieurs
+  fournisseurs, chacun étant un serveur d'authentification de Système > Paramètres > Administration (à y
+  sélectionner pour apparaître sur la page de connexion).
+- Vérification du jeton d'identité : RS256/384/512, ES256/384/512, HS256/384/512 ; émetteur, audience, expiration,
+  nonce ; changement de clés.
+- Association des utilisateurs : claim du nom d'utilisateur avec transformation facultative, domaines e-mail
+  acceptés, adresses e-mail vérifiées, groupes requis, liaison de chaque utilisateur local à son compte chez le
+  fournisseur, comptes système refusés par défaut.
+- Création facultative des utilisateurs et synchronisation des groupes depuis le claim des groupes (même code que la
+  synchronisation des groupes LDAP du cœur).
+- HTTPS obligatoire, CA de confiance facultative (épinglée) par fournisseur, secret client en écriture seule.
+- Garde-fous : un fournisseur qui est la seule méthode de connexion de l'interface ne peut pas être supprimé ni
+  désactivé ; la désinstallation retire les fournisseurs des serveurs d'authentification de l'interface.
+- Page de réglages avec un test du fournisseur, liste des utilisateurs liés ; anglais et français.
+
 ## Proxy Policies (`os-proxypolicies`)
 
 ### 0.6.0 (2026-12-05)
