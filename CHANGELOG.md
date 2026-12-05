@@ -8,12 +8,15 @@
 First version.
 - Web GUI login with OpenID Connect providers (authorization code flow with PKCE), several providers, each one an
   authentication server of System > Settings > Administration (selected there to appear on the login page).
-- ID token verification: RS256/384/512, ES256/384/512, HS256/384/512; issuer, audience, expiry, nonce; key rotation.
+- ID token verification: RS256/384/512, ES256/384/512 by default, HS256/384/512 only when chosen; issuer, audience,
+  expiry, nonce; key rotation; RFC 9207 `iss` parameter.
 - User mapping: user name claim with optional transformation, accepted e-mail domains, verified e-mail addresses,
-  required groups, binding of each local user to its provider account, system accounts refused by default.
+  required groups, binding of each local user to its provider account (recorded at the first login or added by an
+  administrator in advance), system accounts refused by default.
 - Optional user creation and group synchronization from the groups claim (same code as the LDAP group sync of the
   core).
-- HTTPS required, optional trusted CA (pinned) per provider, write-only client secret.
+- HTTPS required, optional trusted CA (pinned) per provider, write-only client secret, settings changes for full
+  administrators only, root-only cache.
 - Safeguards: a provider that is the only web GUI login method cannot be deleted or disabled; uninstalling removes
   the providers from the web GUI authentication servers.
 - Settings page with a provider test, list of bound users; English and French.
