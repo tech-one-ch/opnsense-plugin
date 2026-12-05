@@ -38,13 +38,11 @@ async function idpLogin(page) {
         /* authentik flow executor (shadow DOM, pierced by Playwright CSS selectors) */
         await page.waitForSelector('input[name="uidField"]', {timeout: 20000});
         await page.fill('input[name="uidField"]', user);
-        const pwd = page.locator('input[name="password"]');
-        if (await pwd.count() === 0 || !(await pwd.first().isVisible())) {
-            await page.click('button[type="submit"]');
-            await page.waitForSelector('input[name="password"]', {timeout: 15000});
-        }
-        await page.fill('input[name="password"]', password);
+        /* two steps: user name, then password (a hidden password field exists for password managers) */
         await page.click('button[type="submit"]');
+        await page.waitForSelector('ak-stage-password input[name="password"]', {state: 'visible', timeout: 15000});
+        await page.fill('ak-stage-password input[name="password"]', password);
+        await page.click('ak-stage-password button[type="submit"]');
     } else {
         fail('unknown IDP ' + IDP);
     }
@@ -91,12 +89,13 @@ async function ssoLogin(page) {
             const url = page.url();
             const body = await page.locator('body').innerText().catch(() => '');
             await page.screenshot({path: `${OUT}/login-${user}.png`});
-            const ok = !url.includes('oidc_login.php') && await page.locator('#usernamefld').count() === 0 &&
-                body.includes(user);
+            const onGui = url.startsWith(GUI + '/');
+            const refused = url.startsWith(GUI + '/oidc_login.php');
+            const ok = onGui && !refused && await page.locator('#usernamefld').count() === 0 && body.includes(user);
             if (expect === 'ok' && !ok) {
                 fail(`login of ${user} failed: ${url} ${body.slice(0, 300)}`);
             }
-            if (expect === 'denied' && (ok || !url.includes('oidc_login.php'))) {
+            if (expect === 'denied' && !refused) {
                 fail(`login of ${user} was not refused: ${url}`);
             }
             console.log(`login ${user}: ${expect} as expected` + (expect === 'denied' ? ` (${body.split('\n').filter(Boolean)[1] || ''})` : ''));

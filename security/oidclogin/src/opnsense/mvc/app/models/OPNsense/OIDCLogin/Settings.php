@@ -64,6 +64,7 @@ class Settings
             'username_transform' => (string)$node->username_transform,
             'email_domains' => array_values(array_filter(array_map('strtolower', explode(',', (string)$node->email_domains)), 'strlen')),
             'bind_subject' => (string)$node->bind_subject === '1',
+            'trust_email' => (string)$node->trust_email === '1',
             'groups_claim' => (string)$node->groups_claim,
             'required_groups' => array_values(array_filter(explode(',', (string)$node->required_groups), 'strlen')),
             'create_users' => (string)$node->create_users === '1',

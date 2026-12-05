@@ -78,6 +78,10 @@
                     <Mask>/^([a-z0-9.-]{1,253})(,[a-z0-9.-]{1,253}){0,49}$/i</Mask>
                     <ValidationMessage>E-mail domains: up to 50 domain names.</ValidationMessage>
                 </email_domains>
+                <trust_email type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </trust_email>
                 <bind_subject type="BooleanField">
                     <Default>1</Default>
                     <Required>Y</Required>

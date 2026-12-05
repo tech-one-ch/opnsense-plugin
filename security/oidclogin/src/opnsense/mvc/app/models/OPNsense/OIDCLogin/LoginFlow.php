@@ -194,9 +194,13 @@ class LoginFlow
                 throw new OIDCException('user name ' . substr($value, 0, 100) . ' is not in an accepted e-mail domain', 'denied');
             }
         }
-        if (array_key_exists('email_verified', $claims) && ($provider['username_claim'] === 'email' ||
-            ($claims['email'] ?? null) === $value) && $claims['email_verified'] !== true && $claims['email_verified'] !== 'true') {
-            throw new OIDCException('e-mail address ' . substr($value, 0, 100) . ' not verified by the provider', 'denied');
+        /* identity based on an e-mail address: the provider must say it verified it (unless trusted explicitly) */
+        $byEmail = $provider['username_claim'] === 'email' || !empty($provider['email_domains']) ||
+            (isset($claims['email']) && $claims['email'] === $value);
+        $verified = ($claims['email_verified'] ?? null) === true || ($claims['email_verified'] ?? null) === 'true';
+        if ($byEmail && !$verified && !$provider['trust_email']) {
+            throw new OIDCException('e-mail address ' . substr($value, 0, 100) . ' not verified by the provider (email_verified ' .
+                (array_key_exists('email_verified', $claims) ? 'false' : 'missing') . ')', 'denied');
         }
         $username = $value;
         if (in_array($provider['username_transform'], ['strip_domain', 'strip_domain_lower'], true)) {
@@ -267,6 +271,11 @@ class LoginFlow
 
     private function openSession($username, array $claims, $redir)
     {
+        $landing = (new \OPNsense\Core\ACL())->getLandingPage($username);
+        if (!is_string($landing) || str_contains($landing, 'logout')) {
+            /* no page allowed (no group, no privilege): the GUI would log the user out at once */
+            throw new OIDCException("user {$username} has no privilege (no group?)", 'denied');
+        }
         /* same session values as session_auth() after a password login; new id against session fixation
            (the session is still open: started by run()) */
         session_regenerate_id(true);
@@ -280,6 +289,6 @@ class LoginFlow
         if ($redir !== '') {
             $this->redirect($redir);
         }
-        $this->redirect('/' . (new \OPNsense\Core\ACL())->getLandingPage($username));
+        $this->redirect('/' . $landing);
     }
 }

@@ -106,7 +106,8 @@ class Jwt
                 throw new OIDCException("{$alg} needs the client secret (none configured)");
             }
             if (!hash_equals(hash_hmac($hashAlg, $input, $secret, true), $signature)) {
-                throw new OIDCException('invalid token signature');
+                throw new OIDCException("invalid token signature ({$alg} must be signed with the client secret; " .
+                    'some providers, e.g. Keycloak, use another key: choose RS256 or ES256 there)');
             }
             return [$header, $claims];
         }

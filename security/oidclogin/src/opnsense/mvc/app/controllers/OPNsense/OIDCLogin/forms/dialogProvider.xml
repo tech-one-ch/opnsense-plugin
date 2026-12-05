@@ -89,6 +89,15 @@
         </grid_view>
     </field>
     <field>
+        <id>provider.trust_email</id>
+        <label>Trust unverified e-mail addresses</label>
+        <type>checkbox</type>
+        <help>When the user name is an e-mail address, the provider must mark it as verified (email_verified claim). Check this only for a provider that never sends this claim and whose addresses are all managed by your organization (e.g. Microsoft Entra ID).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>provider.bind_subject</id>
         <label>Bind users to their provider account</label>
         <type>checkbox</type>
