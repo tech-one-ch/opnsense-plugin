@@ -57,6 +57,7 @@ class Settings
             'client_secret' => (string)$node->client_secret,
             'scopes' => (string)$node->scopes,
             'prompt' => (string)$node->prompt,
+            'id_token_alg' => (string)$node->id_token_alg,
             'ca_pem' => self::caPem((string)$node->ca),
             'allow_http' => (string)$node->allow_http === '1',
             'userinfo' => (string)$node->userinfo === '1',
@@ -64,6 +65,7 @@ class Settings
             'username_transform' => (string)$node->username_transform,
             'email_domains' => array_values(array_filter(array_map('strtolower', explode(',', (string)$node->email_domains)), 'strlen')),
             'bind_subject' => (string)$node->bind_subject === '1',
+            'existing_users' => (string)$node->existing_users === 'bound_only' ? 'bound_only' : 'bind',
             'trust_email' => (string)$node->trust_email === '1',
             'groups_claim' => (string)$node->groups_claim,
             'required_groups' => array_values(array_filter(explode(',', (string)$node->required_groups), 'strlen')),
@@ -107,6 +109,29 @@ class Settings
         return $mode !== '' ? explode(',', $mode) : ['Local Database'];
     }
 
+    /* remove deleted providers from the web GUI authentication servers (System > Settings > Administration) */
+    public static function removeWebguiServers(array $uuids)
+    {
+        $ids = array_map(fn($u) => self::ID_PREFIX . trim($u), $uuids);
+        $cfg = Config::getInstance();
+        $cfg->lock(true);
+        try {
+            $web = $cfg->object()->system->webgui ?? null;
+            if ($web === null || (string)($web->authmode ?? '') === '') {
+                return;
+            }
+            $servers = explode(',', (string)$web->authmode);
+            $left = array_values(array_diff($servers, $ids));
+            if (count($left) === count($servers)) {
+                return;
+            }
+            $web->authmode = implode(',', $left !== [] ? $left : ['Local Database']);
+            $cfg->save();
+        } finally {
+            $cfg->unlock();
+        }
+    }
+
     public static function allowedForWebgui(array $provider)
     {
         return $provider['enabled'] && in_array($provider['id'], self::webguiServers(), true);
@@ -116,17 +141,18 @@ class Settings
      * True when the provider is selected for the web GUI and no other selected server would remain usable
      * (Local Database, a configured server, or another enabled provider).
      */
-    public static function isLastWebguiServer($uuid)
+    public static function isLastWebguiServer($uuids)
     {
+        /* one uuid or a batch (comma separated, as the grid sends it): is a login method left after all of them? */
+        $ids = array_map(fn($u) => self::ID_PREFIX . trim($u), explode(',', (string)$uuids));
         $servers = self::webguiServers();
-        $id = self::ID_PREFIX . $uuid;
-        if (!in_array($id, $servers, true)) {
+        if (empty(array_intersect($ids, $servers))) {
             return false;
         }
         $providers = self::providers();
         $known = array_keys((new \OPNsense\Auth\AuthenticationFactory())->listServers());
         foreach ($servers as $server) {
-            if ($server === $id) {
+            if (in_array($server, $ids, true)) {
                 continue;
             }
             if (in_array($server, $known, true)) {

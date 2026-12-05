@@ -48,6 +48,10 @@ class Bindings
     {
         Config::getInstance()->lock(true);
         try {
+            /* again under the lock (lock() reloads the configuration): another login may have bound it meanwhile */
+            if (!self::check($provider, $subject, $username)) {
+                return;
+            }
             $mdl = new OIDCLogin();
             $node = $mdl->bindings->binding->Add();
             $node->provider = $provider;

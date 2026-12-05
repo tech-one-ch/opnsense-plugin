@@ -35,6 +35,12 @@ class Jwt
         'P-521' => ["\x06\x05\x2b\x81\x04\x00\x23", 66],
     ];
 
+    /* asymmetric algorithms (the default: signed with a key of the provider, not with the client secret) */
+    public static function asymmetricAlgorithms()
+    {
+        return array_values(array_filter(array_keys(self::ALGS), fn($a) => self::ALGS[$a][0] !== 'oct'));
+    }
+
     public static function supportedAlgorithms()
     {
         return array_keys(self::ALGS);
@@ -97,13 +103,16 @@ class Jwt
         if (!is_string($alg) || !isset(self::ALGS[$alg])) {
             throw new OIDCException('unsupported signature algorithm: ' . (is_string($alg) ? $alg : 'invalid'));
         }
-        if (!empty($allowed) && !in_array($alg, $allowed, true)) {
-            throw new OIDCException("signature algorithm {$alg} not announced by the provider");
+        /* RFC 8725 3.1: only the algorithms expected for this provider (never "any") */
+        if (!is_array($allowed) || !in_array($alg, $allowed, true)) {
+            throw new OIDCException("signature algorithm {$alg} not allowed for this provider (allowed: " .
+                (is_array($allowed) && $allowed ? implode(', ', $allowed) : 'none') . ')');
         }
         [$kty, $hashAlg, $coordLen] = self::ALGS[$alg];
         if ($kty === 'oct') {
-            if (!is_string($secret) || $secret === '') {
-                throw new OIDCException("{$alg} needs the client secret (none configured)");
+            /* RFC 7518 3.2: a key at least as long as the hash output */
+            if (!is_string($secret) || strlen($secret) < strlen(hash($hashAlg, '', true))) {
+                throw new OIDCException("{$alg} needs a client secret of at least " . strlen(hash($hashAlg, '', true)) . ' bytes');
             }
             if (!hash_equals(hash_hmac($hashAlg, $input, $secret, true), $signature)) {
                 throw new OIDCException("invalid token signature ({$alg} must be signed with the client secret; " .
@@ -126,13 +135,16 @@ class Jwt
             if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
                 continue;
             }
+            if (isset($jwk['key_ops']) && (!is_array($jwk['key_ops']) || !in_array('verify', $jwk['key_ops'], true))) {
+                continue;
+            }
             if (isset($jwk['alg']) && $jwk['alg'] !== $alg) {
                 continue;
             }
             if ($kid !== null && ($jwk['kid'] ?? null) !== $kid) {
                 continue;
             }
-            if ($kty === 'EC' && (self::CURVES[$jwk['crv'] ?? ''][1] ?? 0) !== $coordLen) {
+            if ($kty === 'EC' && (!is_string($jwk['crv'] ?? null) || (self::CURVES[$jwk['crv']][1] ?? 0) !== $coordLen)) {
                 continue;
             }
             $candidates++;
@@ -173,13 +185,15 @@ class Jwt
         if (count($aud) > 1 && !isset($claims['azp'])) {
             throw new OIDCException('ID token with several audiences and no authorized party (azp)');
         }
-        if (!isset($claims['exp']) || !is_numeric($claims['exp']) || $claims['exp'] + $leeway < $now) {
+        /* NumericDate: a JSON number, finite (not a string, not 1e999) */
+        $date = fn($v) => (is_int($v) || is_float($v)) && is_finite((float)$v);
+        if (!isset($claims['exp']) || !$date($claims['exp']) || $claims['exp'] + $leeway < $now) {
             throw new OIDCException('ID token expired');
         }
-        if (!isset($claims['iat']) || !is_numeric($claims['iat']) || $claims['iat'] - $leeway > $now) {
+        if (!isset($claims['iat']) || !$date($claims['iat']) || $claims['iat'] - $leeway > $now) {
             throw new OIDCException('ID token issued in the future (check the clocks)');
         }
-        if (isset($claims['nbf']) && (!is_numeric($claims['nbf']) || $claims['nbf'] - $leeway > $now)) {
+        if (isset($claims['nbf']) && (!$date($claims['nbf']) || $claims['nbf'] - $leeway > $now)) {
             throw new OIDCException('ID token not valid yet (check the clocks)');
         }
         if (!isset($claims['nonce']) || !is_string($claims['nonce']) || !hash_equals($nonce, $claims['nonce'])) {
@@ -230,11 +244,16 @@ class Jwt
             if (!is_string($jwk['n'] ?? null) || !is_string($jwk['e'] ?? null)) {
                 throw new OIDCException('invalid RSA key');
             }
-            $n = self::b64urlDecode($jwk['n']);
-            if (strlen(ltrim($n, "\0")) < 256) {
+            $n = ltrim(self::b64urlDecode($jwk['n']), "\0");
+            if (strlen($n) < 256 || (strlen($n) == 256 && ord($n[0]) < 0x80)) {
                 throw new OIDCException('RSA key shorter than 2048 bits');
             }
-            $rsa = self::derSeq(self::derInt($n) . self::derInt(self::b64urlDecode($jwk['e'])));
+            $e = ltrim(self::b64urlDecode($jwk['e']), "\0");
+            /* public exponent: odd, at least 3, at most 64 bits */
+            if ($e === '' || strlen($e) > 8 || (ord($e[strlen($e) - 1]) & 1) === 0 || (strlen($e) == 1 && ord($e) < 3)) {
+                throw new OIDCException('invalid RSA public exponent');
+            }
+            $rsa = self::derSeq(self::derInt($n) . self::derInt($e));
             $alg = self::derSeq("\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x01\x05\x00");
         } elseif ($kty === 'EC') {
             $crv = $jwk['crv'] ?? '';

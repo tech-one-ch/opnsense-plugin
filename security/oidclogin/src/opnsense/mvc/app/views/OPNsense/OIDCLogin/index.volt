@@ -49,6 +49,13 @@
             });
         }
 
+        /* the default cell formatter of the core prints values as HTML: escape them (values from the provider,
+           e.g. the subject, end up in these grids) */
+        function escaped(column, row) {
+            const v = row['%' + column.id] ?? row[column.id];
+            return $('<div/>').text(v === undefined || v === null ? '' : String(v)).html();
+        }
+
         $('#{{ formGridProvider["table_id"] }}').UIBootgrid({
             search: API + 'search_provider',
             get: API + 'get_provider/',
@@ -58,6 +65,7 @@
             toggle: API + 'toggle_provider/',
             options: {
                 formatters: {
+                    default: escaped,
                     commands: function (column, row) {
                         return '<button type="button" class="btn btn-xs btn-default command-edit bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-pencil"></span></button> ' +
                             '<button type="button" class="btn btn-xs btn-default command-copy bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-clone"></span></button> ' +
@@ -76,11 +84,16 @@
 
         $('#{{ formGridBinding["table_id"] }}').UIBootgrid({
             search: API + 'search_binding',
+            get: API + 'get_binding/',
+            set: API + 'set_binding/',
+            add: API + 'add_binding/',
             del: API + 'del_binding/',
             options: {
                 formatters: {
+                    default: escaped,
                     commands: function (column, row) {
-                        return '<button type="button" class="btn btn-xs btn-default command-delete bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-trash-o"></span></button>';
+                        return '<button type="button" class="btn btn-xs btn-default command-edit bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-pencil"></span></button> ' +
+                            '<button type="button" class="btn btn-xs btn-default command-delete bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-trash-o"></span></button>';
                     }
                 }
             }
@@ -128,9 +141,10 @@
 <div class="content-box" style="margin-top: 20px;">
     <div class="alert alert-info" role="alert" style="margin: 10px;">
         <b>{{ lang._('Bound users') }}</b>:
-        {{ lang._('provider account (subject) of each local user, recorded at its first login. Delete a line to allow another provider account to log in as this user (e.g. account recreated at the provider).') }}
+        {{ lang._('provider account (subject) of each local user, recorded at its first login or added here in advance. Delete a line to allow another provider account to log in as this user (e.g. account recreated at the provider).') }}
     </div>
     {{ partial('layout_partials/base_bootgrid_table', formGridBinding) }}
 </div>
 
 {{ partial('layout_partials/base_dialog', ['fields': formDialogProvider, 'id': formGridProvider['edit_dialog_id'], 'label': lang._('Edit provider')]) }}
+{{ partial('layout_partials/base_dialog', ['fields': formDialogBinding, 'id': formGridBinding['edit_dialog_id'], 'label': lang._('Edit binding')]) }}

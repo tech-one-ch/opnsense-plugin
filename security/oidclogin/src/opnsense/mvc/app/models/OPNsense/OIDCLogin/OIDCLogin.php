@@ -40,6 +40,42 @@ class OIDCLogin extends BaseModel
                     $ref . '.create_users'
                 ));
             }
+            if ((string)$node->create_users === '1' && (string)$node->required_groups === '' &&
+                (string)$node->email_domains === '') {
+                $messages->appendMessage(new Message(
+                    L10n::t('Creating users needs required groups or accepted e-mail domains (else every account of the provider gets a local user).'),
+                    $ref . '.create_users'
+                ));
+            }
+            if ((string)$node->create_users === '1' && (string)$node->bind_subject !== '1') {
+                $messages->appendMessage(new Message(
+                    L10n::t('Creating users needs the binding of users to their provider account.'),
+                    $ref . '.bind_subject'
+                ));
+            }
+        }
+        /* one subject per local user and one local user per subject, for each provider */
+        $count = [];
+        $keys = [];
+        foreach ($this->bindings->binding->iterateItems() as $uuid => $node) {
+            $p = (string)$node->provider;
+            $keys[$uuid] = ['username' => "{$p} u " . strtolower((string)$node->username), 'subject' => "{$p} s " . (string)$node->subject];
+            foreach ($keys[$uuid] as $key) {
+                $count[$key] = ($count[$key] ?? 0) + 1;
+            }
+        }
+        foreach ($this->bindings->binding->iterateItems() as $uuid => $node) {
+            if (!$validateFullModel && !$node->isFieldChanged()) {
+                continue;
+            }
+            foreach ($keys[$uuid] as $field => $key) {
+                if ($count[$key] > 1) {
+                    $messages->appendMessage(new Message(
+                        L10n::t('This provider already has a binding for this local user or this subject.'),
+                        $node->__reference . '.' . $field
+                    ));
+                }
+            }
         }
         return $messages;
     }

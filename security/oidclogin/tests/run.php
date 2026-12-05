@@ -15,6 +15,12 @@ require_once $dir . 'Jwt.php';
 $failures = 0;
 $count = 0;
 
+/* verify with every algorithm allowed, unless the test gives the list */
+function jv($t, $jwks, $secret, $allowed = null)
+{
+    return Jwt::verify($t, $jwks, $secret, $allowed ?? Jwt::supportedAlgorithms());
+}
+
 function check($name, $cond)
 {
     global $failures, $count;
@@ -103,67 +109,67 @@ $rsaJwk2['kid'] = 'rsa2';
 [$ec384, $ecJwk384, $l384] = ecKey('secp384r1', 'P-384', 'ec384');
 [$ec521, $ecJwk521, $l521] = ecKey('secp521r1', 'P-521', 'ec521');
 $jwks = [$rsaJwk, $rsaJwk2, $ecJwk256, $ecJwk384, $ecJwk521];
-$secret = 'client-secret-of-at-least-32-bytes!!';
+$secret = str_repeat('client-secret-0123456789-', 3); // 75 bytes: long enough for HS512
 
 /* valid signatures */
 foreach (['RS256', 'RS384', 'RS512'] as $alg) {
     $t = sign(['alg' => $alg, 'kid' => 'rsa1'], $claims, $rsa);
-    check("{$alg} valid", Jwt::verify($t, $jwks, '')[1]['sub'] === 'user-1');
+    check("{$alg} valid", jv($t, $jwks, '')[1]['sub'] === 'user-1');
 }
 foreach ([['ES256', $ec256, 'ec256', $l256], ['ES384', $ec384, 'ec384', $l384], ['ES512', $ec521, 'ec521', $l521]] as [$alg, $k, $kid, $l]) {
     for ($i = 0; $i < 5; $i++) {
         /* several runs: leading zero bytes in r / s and coordinates */
         $t = sign(['alg' => $alg, 'kid' => $kid], $claims, $k, $l);
-        check("{$alg} valid #{$i}", Jwt::verify($t, $jwks, '')[1]['sub'] === 'user-1');
+        check("{$alg} valid #{$i}", jv($t, $jwks, '')[1]['sub'] === 'user-1');
     }
 }
 foreach (['HS256', 'HS384', 'HS512'] as $alg) {
     $t = sign(['alg' => $alg], $claims, $secret);
-    check("{$alg} valid", Jwt::verify($t, $jwks, $secret)[1]['sub'] === 'user-1');
+    check("{$alg} valid", jv($t, $jwks, $secret)[1]['sub'] === 'user-1');
 }
 /* no kid: every key of the right type is tried */
 $t = sign(['alg' => 'RS256'], $claims, $rsa2);
-check('RS256 without kid, second key', Jwt::verify($t, $jwks, '')[1]['sub'] === 'user-1');
+check('RS256 without kid, second key', jv($t, $jwks, '')[1]['sub'] === 'user-1');
 
 /* refused */
 $good = sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, $rsa);
 [$h, $p, $s] = explode('.', $good);
-throws('tampered payload', fn() => Jwt::verify($h . '.' . b64(json_encode(['sub' => 'root'] + $claims)) . '.' . $s, $jwks, ''), OIDCException::class, 'signature');
-throws('tampered signature', fn() => Jwt::verify($h . '.' . $p . '.' . b64(str_repeat("\x01", 256)), $jwks, ''), OIDCException::class, 'signature');
-throws('alg none', fn() => Jwt::verify(b64('{"alg":"none"}') . '.' . $p . '.', $jwks, ''), OIDCException::class, 'unsupported');
-throws('alg None (case)', fn() => Jwt::verify(b64('{"alg":"None"}') . '.' . $p . '.', $jwks, ''), OIDCException::class, 'unsupported');
-throws('alg missing', fn() => Jwt::verify(b64('{"typ":"JWT"}') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'unsupported');
-throws('alg PS256 (not supported)', fn() => Jwt::verify(b64('{"alg":"PS256"}') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'unsupported');
-throws('signed by another key, same kid', fn() => Jwt::verify(sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, $rsa2), $jwks, ''), OIDCException::class, 'signature');
-throws('unknown kid', fn() => Jwt::verify(sign(['alg' => 'RS256', 'kid' => 'nope'], $claims, $rsa), $jwks, ''), OIDCKeyException::class);
-throws('empty JWKS', fn() => Jwt::verify($good, [], ''), OIDCKeyException::class);
+throws('tampered payload', fn() => jv($h . '.' . b64(json_encode(['sub' => 'root'] + $claims)) . '.' . $s, $jwks, ''), OIDCException::class, 'signature');
+throws('tampered signature', fn() => jv($h . '.' . $p . '.' . b64(str_repeat("\x01", 256)), $jwks, ''), OIDCException::class, 'signature');
+throws('alg none', fn() => jv(b64('{"alg":"none"}') . '.' . $p . '.', $jwks, ''), OIDCException::class, 'unsupported');
+throws('alg None (case)', fn() => jv(b64('{"alg":"None"}') . '.' . $p . '.', $jwks, ''), OIDCException::class, 'unsupported');
+throws('alg missing', fn() => jv(b64('{"typ":"JWT"}') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'unsupported');
+throws('alg PS256 (not supported)', fn() => jv(b64('{"alg":"PS256"}') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'unsupported');
+throws('signed by another key, same kid', fn() => jv(sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, $rsa2), $jwks, ''), OIDCException::class, 'signature');
+throws('unknown kid', fn() => jv(sign(['alg' => 'RS256', 'kid' => 'nope'], $claims, $rsa), $jwks, ''), OIDCKeyException::class);
+throws('empty JWKS', fn() => jv($good, [], ''), OIDCKeyException::class);
 /* key confusion: HS256 signed with the RSA public key PEM as secret, no client secret configured */
 $pem = Jwt::jwkToPem($rsaJwk);
-throws('HS256 with public key, no secret', fn() => Jwt::verify(sign(['alg' => 'HS256', 'kid' => 'rsa1'], $claims, $pem), $jwks, ''), OIDCException::class, 'client secret');
-throws('HS256 with public key, secret set', fn() => Jwt::verify(sign(['alg' => 'HS256', 'kid' => 'rsa1'], $claims, $pem), $jwks, $secret), OIDCException::class, 'signature');
-throws('HS256 wrong secret', fn() => Jwt::verify(sign(['alg' => 'HS256'], $claims, 'other'), $jwks, $secret), OIDCException::class, 'signature');
+throws('HS256 with public key, no secret', fn() => jv(sign(['alg' => 'HS256', 'kid' => 'rsa1'], $claims, $pem), $jwks, ''), OIDCException::class, 'client secret');
+throws('HS256 with public key, secret set', fn() => jv(sign(['alg' => 'HS256', 'kid' => 'rsa1'], $claims, $pem), $jwks, $secret), OIDCException::class, 'signature');
+throws('HS256 wrong secret', fn() => jv(sign(['alg' => 'HS256'], $claims, 'other'), $jwks, $secret), OIDCException::class, 'signature');
 /* EC token checked against an RSA key with the same kid: no candidate */
 $jwksMixed = [array_merge($rsaJwk, ['kid' => 'k'])];
-throws('ES256 vs RSA key', fn() => Jwt::verify(sign(['alg' => 'ES256', 'kid' => 'k'], $claims, $ec256, $l256), $jwksMixed, ''), OIDCKeyException::class);
+throws('ES256 vs RSA key', fn() => jv(sign(['alg' => 'ES256', 'kid' => 'k'], $claims, $ec256, $l256), $jwksMixed, ''), OIDCKeyException::class);
 /* ES256 token, P-384 key with the same kid */
-throws('ES256 vs P-384 key', fn() => Jwt::verify(sign(['alg' => 'ES256', 'kid' => 'ec384'], $claims, $ec256, $l256), $jwks, ''), OIDCKeyException::class);
+throws('ES256 vs P-384 key', fn() => jv(sign(['alg' => 'ES256', 'kid' => 'ec384'], $claims, $ec256, $l256), $jwks, ''), OIDCKeyException::class);
 /* key restricted to another use / alg */
-throws('key use enc', fn() => Jwt::verify($good, [array_merge($rsaJwk, ['use' => 'enc'])], ''), OIDCKeyException::class);
-throws('key alg RS512 for RS256 token', fn() => Jwt::verify($good, [array_merge($rsaJwk, ['alg' => 'RS512'])], ''), OIDCKeyException::class);
+throws('key use enc', fn() => jv($good, [array_merge($rsaJwk, ['use' => 'enc'])], ''), OIDCKeyException::class);
+throws('key alg RS512 for RS256 token', fn() => jv($good, [array_merge($rsaJwk, ['alg' => 'RS512'])], ''), OIDCKeyException::class);
 /* algorithm not announced by the provider */
-throws('alg not announced', fn() => Jwt::verify($good, $jwks, '', ['ES256']), OIDCException::class, 'not announced');
-check('alg announced', Jwt::verify($good, $jwks, '', ['RS256', 'ES256'])[1]['sub'] === 'user-1');
+throws('alg not announced', fn() => jv($good, $jwks, '', ['ES256']), OIDCException::class, 'not allowed');
+check('alg announced', jv($good, $jwks, '', ['RS256', 'ES256'])[1]['sub'] === 'user-1');
 /* RSA key too short */
 [$small, $smallJwk] = rsaKey(1024);
-throws('RSA 1024 bits', fn() => Jwt::verify(sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, $small), [$smallJwk], ''), OIDCException::class, 'signature');
+throws('RSA 1024 bits', fn() => jv(sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, $small), [$smallJwk], ''), OIDCException::class, 'signature');
 /* malformed */
-throws('two parts', fn() => Jwt::verify('a.b', $jwks, ''), OIDCException::class, 'malformed');
-throws('JWE (5 parts)', fn() => Jwt::verify('a.b.c.d.e', $jwks, ''), OIDCException::class, 'encrypted');
-throws('bad base64', fn() => Jwt::verify('a*.b.c', $jwks, ''), OIDCException::class, 'base64');
-throws('header not JSON', fn() => Jwt::verify(b64('x') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'malformed');
-throws('payload is a list', fn() => Jwt::verify($h . '.' . b64('[1,2]') . '.' . $s, $jwks, ''), OIDCException::class, 'malformed');
-throws('crit header', fn() => Jwt::verify(sign(['alg' => 'RS256', 'kid' => 'rsa1', 'crit' => ['exp']], $claims, $rsa), $jwks, ''), OIDCException::class, 'critical');
-throws('huge token', fn() => Jwt::verify(str_repeat('a', 70000) . '.b.c', $jwks, ''), OIDCException::class, 'malformed');
+throws('two parts', fn() => jv('a.b', $jwks, ''), OIDCException::class, 'malformed');
+throws('JWE (5 parts)', fn() => jv('a.b.c.d.e', $jwks, ''), OIDCException::class, 'encrypted');
+throws('bad base64', fn() => jv('a*.b.c', $jwks, ''), OIDCException::class, 'base64');
+throws('header not JSON', fn() => jv(b64('x') . '.' . $p . '.' . $s, $jwks, ''), OIDCException::class, 'malformed');
+throws('payload is a list', fn() => jv($h . '.' . b64('[1,2]') . '.' . $s, $jwks, ''), OIDCException::class, 'malformed');
+throws('crit header', fn() => jv(sign(['alg' => 'RS256', 'kid' => 'rsa1', 'crit' => ['exp']], $claims, $rsa), $jwks, ''), OIDCException::class, 'critical');
+throws('huge token', fn() => jv(str_repeat('a', 70000) . '.b.c', $jwks, ''), OIDCException::class, 'malformed');
 
 /* claims */
 $v = fn($c, $nonce = 'n0nce') => Jwt::validateClaims($c, $iss, 'opnsense', $nonce, $now);
@@ -197,6 +203,22 @@ foreach ([[$rsaJwk, $rsa], [$ecJwk256, $ec256], [$ecJwk384, $ec384], [$ecJwk521,
 throws('EC bad coordinate length', fn() => Jwt::jwkToPem(['kty' => 'EC', 'crv' => 'P-256', 'x' => b64('x'), 'y' => b64('y')]), OIDCException::class, 'EC');
 throws('unknown curve', fn() => Jwt::jwkToPem(['kty' => 'EC', 'crv' => 'secp256k1', 'x' => 'a', 'y' => 'b']), OIDCException::class, 'EC');
 throws('oct key', fn() => Jwt::jwkToPem(['kty' => 'oct', 'k' => 'a']), OIDCException::class, 'unsupported');
+
+/* review fixes: algorithm list required, HMAC key length, key_ops, NumericDate, RSA exponent, malformed crv */
+throws('no algorithm allowed', fn() => jv($good, $jwks, '', []), OIDCException::class, 'not allowed');
+check('asymmetric algorithms only', !in_array('HS256', Jwt::asymmetricAlgorithms(), true) && in_array('ES512', Jwt::asymmetricAlgorithms(), true));
+throws('HS256 short secret', fn() => jv(sign(['alg' => 'HS256'], $claims, 'short'), $jwks, 'short'), OIDCException::class, 'at least 32 bytes');
+throws('key_ops without verify', fn() => jv($good, [array_merge($rsaJwk, ['key_ops' => ['encrypt']])], ''), OIDCKeyException::class);
+check('key_ops verify', jv($good, [array_merge($rsaJwk, ['key_ops' => ['verify']])], '')[1]['sub'] === 'user-1');
+throws('exp INF', fn() => $v(['exp' => INF] + $claims), OIDCException::class, 'expired');
+throws('exp numeric string', fn() => $v(['exp' => (string)($now + 300)] + $claims), OIDCException::class, 'expired');
+throws('iat -INF', fn() => $v(['iat' => -INF] + $claims), OIDCException::class, 'future');
+throws('RSA e=1', fn() => Jwt::jwkToPem(array_merge($rsaJwk, ['e' => b64("\x01")])), OIDCException::class, 'exponent');
+throws('RSA even e', fn() => Jwt::jwkToPem(array_merge($rsaJwk, ['e' => b64("\x01\x00\x00")])), OIDCException::class, 'exponent');
+[$k2041] = rsaKey(2048);
+$d = openssl_pkey_get_details($k2041)['rsa'];
+throws('RSA 2041 bits', fn() => Jwt::jwkToPem(['kty' => 'RSA', 'n' => b64("\x01" . substr($d['n'], 1)), 'e' => b64($d['e'])]), OIDCException::class, '2048');
+throws('EC crv array', fn() => jv(sign(['alg' => 'ES256', 'kid' => 'x'], $claims, $ec256, $l256), [['kty' => 'EC', 'kid' => 'x', 'crv' => ['P-256'], 'x' => 'a', 'y' => 'b']], ''), OIDCKeyException::class);
 
 echo ($count - $failures) . "/{$count} tests passed\n";
 exit($failures ? 1 : 0);

@@ -57,9 +57,9 @@ Exemples d'URL d'émetteur :
   propre clé, pas avec le secret client, donc HS256 ne fonctionne pas.
 - **Microsoft Entra ID** : claim du nom d'utilisateur `preferred_username` ou `upn` (un nom en forme d'adresse
   e-mail : renseigner les domaines e-mail acceptés et une transformation si les utilisateurs locaux ont des noms
-  courts). Entra ID n'envoie pas `email_verified` : avec un nom d'utilisateur basé sur l'e-mail, cocher « Faire
-  confiance aux adresses e-mail non vérifiées ». Les groupes sont envoyés sous forme d'identifiants d'objets, sauf si
-  l'application est configurée pour envoyer les noms.
+  courts). Préférer `upn` (défini par les administrateurs du tenant) et cocher « Faire confiance aux adresses e-mail
+  non vérifiées » ; ne jamais utiliser le claim `email` d'Entra ID, que les utilisateurs peuvent changer. Les groupes
+  sont envoyés sous forme d'identifiants d'objets, sauf si l'application est configurée pour envoyer les noms.
 
 ## Association des utilisateurs
 Le **claim du nom d'utilisateur** (par défaut `preferred_username`) donne le nom de l'utilisateur local, avec une
@@ -67,14 +67,20 @@ transformation facultative (minuscules, sans la partie `@domaine`). Ensuite :
 
 | Réglage | Effet |
 |---|---|
-| Domaines e-mail acceptés | Le claim doit être une adresse e-mail dans l'un de ces domaines. Obligatoire quand la partie `@domaine` est retirée (sinon `alice@autre.example` se connecterait comme `alice`). |
-| Faire confiance aux adresses e-mail non vérifiées | Désactivé : quand le nom d'utilisateur est une adresse e-mail, le fournisseur doit envoyer `email_verified: true`. |
-| Groupes requis | Le claim des groupes doit contenir au moins une de ces valeurs. |
-| Créer les utilisateurs | L'utilisateur local est créé à la première connexion (mot de passe aléatoire, inutilisable pour une connexion par mot de passe). |
+| Domaines e-mail acceptés | Le claim doit être une adresse e-mail (exactement un `@`) dans l'un de ces domaines. Obligatoire quand la partie `@domaine` est retirée (sinon `alice@autre.example` se connecterait comme `alice`). |
+| Faire confiance aux adresses e-mail non vérifiées | Désactivé : quand le nom d'utilisateur est une adresse e-mail, ce doit être le claim `email` du compte et le fournisseur doit envoyer `email_verified: true`. |
+| Groupes requis | Le claim des groupes doit contenir au moins une de ces valeurs (sans tenir compte de la casse). |
+| Créer les utilisateurs | L'utilisateur local est créé à la première connexion (mot de passe aléatoire, inutilisable pour une connexion par mot de passe). Nécessite des groupes requis ou des domaines e-mail acceptés, et la liaison ci-dessous. |
 | Groupes synchronisés | Groupes locaux dont l'appartenance suit le claim des groupes à chaque connexion (même nom, sans tenir compte de la casse). Les autres groupes locaux ne sont jamais modifiés. |
 | Groupes par défaut | Groupes locaux toujours attribués. |
 | Lier les utilisateurs à leur compte chez le fournisseur | Activé par défaut : le compte du fournisseur (`sub`) qui se connecte en premier comme un utilisateur local est enregistré ; les connexions suivantes comme cet utilisateur doivent venir du même compte. Renommer un compte chez le fournisseur ne peut pas donner accès à un autre utilisateur local. Les liaisons sont listées sous les fournisseurs ; en supprimer une autorise un autre compte. |
+| Utilisateurs locaux existants | Utilisateurs locaux qui existent avant leur première connexion par ce fournisseur (créés à la main). « Liés à leur première connexion » (par défaut) : le premier compte du fournisseur avec ce nom d'utilisateur obtient l'utilisateur local. « Seulement avec une liaison ajoutée par un administrateur » : ajouter d'abord la liaison dans la grille des liaisons (fournisseur, `sub` du compte, utilisateur local) ; plus sûr pour les comptes administrateurs. |
 | Autoriser les comptes système | Désactivé par défaut : `root` et les autres comptes système ne peuvent pas se connecter par un fournisseur. |
+| Algorithme du jeton d'identité (Avancé) | Par défaut : les algorithmes asymétriques annoncés par le fournisseur (RS256 s'il n'en annonce aucun). HS256/384/512 (secret client comme clé) seulement si choisis ici. |
+
+Le claim du nom d'utilisateur doit être un claim que les utilisateurs ne peuvent pas changer chez le fournisseur (ou
+que seul un administrateur peut changer) : sinon, avant la première connexion d'un utilisateur local, quelqu'un
+d'autre pourrait prendre ce nom. Le bouton **Test** liste les réglages qui affaiblissent l'association.
 
 Sans « Créer les utilisateurs » et sans groupes, l'utilisateur local doit déjà exister (créé à la main, avec ses
 groupes). Un utilisateur qui se retrouve sans aucun droit (aucun groupe) est refusé.
@@ -90,15 +96,25 @@ aucun autre serveur ne reste.
 ## Sécurité
 - Flux « authorization code » avec PKCE (S256), state (usage unique, 10 minutes, lié à la session du navigateur) et
   nonce.
-- Jeton d'identité : RS256/384/512, ES256/384/512, HS256/384/512 (secret client) ; `none` et tout autre algorithme
-  sont refusés ; seulement les algorithmes annoncés par le fournisseur ; clés RSA de 2048 bits ou plus ; émetteur,
+- Jeton d'identité : RS256/384/512, ES256/384/512 (annoncés par le fournisseur, ou celui choisi), HS256/384/512
+  seulement si choisis (secret client de 32/48/64 octets ou plus) ; `none` et tout autre algorithme sont refusés ;
+  clés RSA de 2048 bits ou plus avec un exposant valide ; émetteur,
   audience / partie autorisée, expiration, date d'émission, « pas avant », nonce et sujet vérifiés ; les clés sont
   relues quand le fournisseur les change (au plus une fois par minute).
 - HTTPS obligatoire (HTTP en clair seulement avec « Autoriser HTTP », pour les tests) ; TLS toujours vérifié ; avec
   une « CA de confiance », seule cette autorité est acceptée pour le fournisseur ; aucune redirection HTTP suivie ;
   réponses limitées à 1 Mo.
-- Le secret client est en écriture seule dans l'interface et l'API (jamais renvoyé). Il est stocké dans
-  `config.xml`, comme les mots de passe des serveurs LDAP : protégez les sauvegardes de la configuration.
+- Le secret client est en écriture seule dans l'interface et l'API (jamais renvoyé, même pas dans les données de la
+  grille). Il est stocké dans `config.xml`, comme les mots de passe des serveurs LDAP : protégez les sauvegardes de
+  la configuration. Désinstaller le paquet garde les réglages (secrets compris) dans `config.xml`.
+- Modifier les réglages demande les droits d'administrateur complets (le droit « System: OIDC Login » seul ne permet
+  que de les lire) : qui configure un fournisseur peut se connecter comme n'importe quel utilisateur local.
+- Le document de découverte et les clés sont mis en cache dans `/var/cache/oidclogin` (root seulement ; ignoré si
+  son propriétaire ou ses droits sont mauvais). Un fournisseur qui ne répond pas est réessayé au plus tôt 30 secondes
+  après.
+- RFC 9207 : le paramètre `iss` du retour est vérifié, et exigé quand le fournisseur l'annonce.
+- Les valeurs venant du fournisseur sont nettoyées avant d'être écrites dans le journal d'audit et échappées dans les
+  grilles.
 - Le retour n'accepte que les noms d'hôte que la page de connexion du cœur accepte (contrôle anti « DNS rebind »).
 - La redirection après la connexion ne va que vers une page locale de l'interface.
 - La session est celle de l'interface du cœur (nouvel identifiant de session après la connexion).

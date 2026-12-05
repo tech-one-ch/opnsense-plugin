@@ -92,7 +92,7 @@
         <id>provider.trust_email</id>
         <label>Trust unverified e-mail addresses</label>
         <type>checkbox</type>
-        <help>When the user name is an e-mail address, the provider must mark it as verified (email_verified claim). Check this only for a provider that never sends this claim and whose addresses are all managed by your organization (e.g. Microsoft Entra ID).</help>
+        <help>When the user name is an e-mail address, it must be the e-mail address of the account (email claim) and the provider must mark it as verified (email_verified claim). Check this only when users cannot change the user name claim at the provider, e.g. the upn claim of Microsoft Entra ID (never its email claim, which users can change).</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
@@ -102,6 +102,15 @@
         <label>Bind users to their provider account</label>
         <type>checkbox</type>
         <help>Record the provider account (subject) at the first login of each local user; later logins as this user must come from the same account. Protects against an account renamed at the provider to the name of another user. Bindings are listed below the providers.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.existing_users</id>
+        <label>Existing local users</label>
+        <type>dropdown</type>
+        <help>Local users that already exist (created by hand, or by another provider) and have no binding yet. "Bound at their first login": the first provider account with this user name gets the local user, so users must not be able to choose their user name at the provider. "Only with a binding added by an administrator": add the binding below first (safer for administrator accounts). Users created by this provider are always bound at their creation.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
@@ -172,6 +181,15 @@
         <label>Login prompt</label>
         <type>dropdown</type>
         <help>"prompt" parameter sent to the provider.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.id_token_alg</id>
+        <label>ID token algorithm</label>
+        <type>dropdown</type>
+        <help>Signature algorithm accepted for the ID token. Default: the asymmetric algorithms the provider announces (RS256 when it announces none). HS256/384/512 use the client secret as key (at least 32/48/64 bytes): only when the provider signs with the client secret.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

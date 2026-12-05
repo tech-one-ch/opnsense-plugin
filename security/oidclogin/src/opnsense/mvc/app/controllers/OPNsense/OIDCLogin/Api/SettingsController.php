@@ -17,12 +17,16 @@ class SettingsController extends ApiMutableModelControllerBase
 {
     protected static $internalModelName = 'oidclogin';
     protected static $internalModelClass = 'OPNsense\OIDCLogin\OIDCLogin';
+    /* whoever configures a provider can log in as any local user: changes need full administrator rights */
+    protected static $internalSaveRequiresAdmin = true;
 
     public function searchProviderAction()
     {
         $result = $this->searchBase('providers.provider', null, 'name');
         $servers = Settings::webguiServers();
         foreach ($result['rows'] ?? [] as $i => $row) {
+            /* the grid fills rows with getValue(): the write-only secret must never leave the firewall */
+            unset($result['rows'][$i]['client_secret'], $result['rows'][$i]['%client_secret']);
             $result['rows'][$i]['webgui'] = in_array(Settings::ID_PREFIX . $row['uuid'], $servers, true) ? '1' : '0';
         }
         return L10n::api($result);
@@ -49,16 +53,31 @@ class SettingsController extends ApiMutableModelControllerBase
 
     public function delProviderAction($uuid)
     {
+        /* $uuid may be a batch (comma separated): the check covers all of them */
         $this->assertNotLastServer((string)$uuid);
-        return $this->delBase('providers.provider', $uuid);
+        $result = $this->delBase('providers.provider', $uuid);
+        if (($result['result'] ?? '') === 'deleted') {
+            Settings::removeWebguiServers(explode(',', (string)$uuid));
+        }
+        return $result;
     }
 
     public function toggleProviderAction($uuid, $enabled = null)
     {
-        $provider = Settings::provider((string)$uuid);
-        /* toggle (no value) of an enabled provider, or explicit disable */
-        if ($provider !== null && ($enabled === '0' || ($enabled === null && $provider['enabled']))) {
-            $this->assertNotLastServer((string)$uuid);
+        /* only "0", "1" or nothing (the core compares loosely: "00" would disable without this check) */
+        if ($enabled !== null && $enabled !== '0' && $enabled !== '1') {
+            return ['result' => 'failed'];
+        }
+        $off = [];
+        foreach (explode(',', (string)$uuid) as $one) {
+            $provider = Settings::provider(trim($one));
+            /* toggle (no value) of an enabled provider, or explicit disable */
+            if ($provider !== null && ($enabled === '0' || ($enabled === null && $provider['enabled']))) {
+                $off[] = trim($one);
+            }
+        }
+        if (!empty($off)) {
+            $this->assertNotLastServer(implode(',', $off));
         }
         return $this->toggleBase('providers.provider', $uuid, $enabled);
     }
@@ -85,6 +104,22 @@ class SettingsController extends ApiMutableModelControllerBase
             $result['rows'][$i]['provider'] = $providers[$row['provider']]['name'] ?? $row['provider'];
         }
         return $result;
+    }
+
+    public function getBindingAction($uuid = null)
+    {
+        return $this->getBase('binding', 'bindings.binding', $uuid);
+    }
+
+    /* added by hand: an administrator binds a local user to a provider account in advance */
+    public function addBindingAction()
+    {
+        return L10n::api($this->addBase('binding', 'bindings.binding', ['created' => gmdate('Y-m-d H:i:s') . ' UTC (admin)']));
+    }
+
+    public function setBindingAction($uuid)
+    {
+        return L10n::api($this->setBase('binding', 'bindings.binding', $uuid));
     }
 
     public function delBindingAction($uuid)
@@ -133,6 +168,22 @@ class SettingsController extends ApiMutableModelControllerBase
         }
         if ($provider['client_secret'] === '') {
             $warnings[] = L10n::t('No client secret: the provider must accept a public client with PKCE.');
+        }
+        if (empty((new Client($provider))->allowedAlgorithms($disc))) {
+            $warnings[] = L10n::t('No asymmetric ID token algorithm announced: choose the algorithm in the provider settings.');
+        }
+        /* settings that weaken the mapping of provider accounts to local users */
+        if (!$provider['bind_subject']) {
+            $warnings[] = L10n::t('Users are not bound to their provider account: an account renamed at the provider can log in as another local user.');
+        }
+        if ($provider['trust_email']) {
+            $warnings[] = L10n::t('Unverified e-mail addresses are trusted: only if users cannot change the user name claim at the provider.');
+        }
+        if ($provider['allow_root']) {
+            $warnings[] = L10n::t('System accounts (root) can log in with this provider.');
+        }
+        if ($provider['create_users'] && empty($provider['required_groups'])) {
+            $warnings[] = L10n::t('Users are created without required groups: every account of the accepted e-mail domains gets a local user.');
         }
         if (!Settings::allowedForWebgui($provider)) {
             $warnings[] = L10n::t('Not selected as authentication server in System > Settings > Administration: the login page does not show it yet.');

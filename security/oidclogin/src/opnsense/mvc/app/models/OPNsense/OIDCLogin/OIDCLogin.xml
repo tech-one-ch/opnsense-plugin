@@ -25,8 +25,8 @@
                 </issuer>
                 <client_id type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[\x21-\x7e]{1,255}$/</Mask>
-                    <ValidationMessage>Client ID: 1 to 255 printable characters, no spaces.</ValidationMessage>
+                    <Mask>/^[A-Za-z0-9._:@\/+=~-]{1,255}$/</Mask>
+                    <ValidationMessage>Client ID: 1 to 255 characters among letters, digits and . _ : @ / + = ~ -</ValidationMessage>
                 </client_id>
                 <client_secret type="UpdateOnlyTextField">
                     <Mask>/^[\x20-\x7e]{0,512}$/</Mask>
@@ -86,6 +86,28 @@
                     <Default>1</Default>
                     <Required>Y</Required>
                 </bind_subject>
+                <existing_users type="OptionField">
+                    <Default>bind</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <bind>Bound at their first login</bind>
+                        <bound_only>Only with a binding added by an administrator</bound_only>
+                    </OptionValues>
+                </existing_users>
+                <id_token_alg type="OptionField">
+                    <BlankDesc>Asymmetric algorithms announced by the provider</BlankDesc>
+                    <OptionValues>
+                        <RS256>RS256</RS256>
+                        <RS384>RS384</RS384>
+                        <RS512>RS512</RS512>
+                        <ES256>ES256</ES256>
+                        <ES384>ES384</ES384>
+                        <ES512>ES512</ES512>
+                        <HS256>HS256 (client secret)</HS256>
+                        <HS384>HS384 (client secret)</HS384>
+                        <HS512>HS512 (client secret)</HS512>
+                    </OptionValues>
+                </id_token_alg>
                 <groups_claim type="TextField">
                     <Default>groups</Default>
                     <Mask>/^[A-Za-z0-9_:.\/-]{0,64}$/</Mask>
@@ -115,14 +137,25 @@
         <bindings>
             <!-- local user <-> provider subject (sub), recorded at the first login when bind_subject is on -->
             <binding type="ArrayField">
-                <provider type="TextField">
+                <provider type="ModelRelationField">
+                    <Model>
+                        <providers>
+                            <source>OPNsense.OIDCLogin.OIDCLogin</source>
+                            <items>providers.provider</items>
+                            <display>name</display>
+                        </providers>
+                    </Model>
                     <Required>Y</Required>
                 </provider>
                 <subject type="TextField">
                     <Required>Y</Required>
+                    <Mask>/^[\x21-\x7e]{1,255}$/</Mask>
+                    <ValidationMessage>Subject: 1 to 255 printable ASCII characters, no spaces (the sub claim of the provider).</ValidationMessage>
                 </subject>
                 <username type="TextField">
                     <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9._%+@-]{1,64}$/</Mask>
+                    <ValidationMessage>Local user: the name of a user of System > Access > Users.</ValidationMessage>
                 </username>
                 <created type="TextField"/>
             </binding>

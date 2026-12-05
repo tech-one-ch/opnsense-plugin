@@ -4,7 +4,7 @@
 # Not on upgrades.
 logger -t os-oidclogin "post-deinstall (upgrade: ${PKG_UPGRADE:-no})"
 if [ "${PKG_UPGRADE:-}" != "true" ]; then
-	rm -rf /tmp/oidclogin /var/lib/php/tmp/mdl_cache_OPNsense_OIDCLogin_OIDCLogin.json
+	rm -rf /var/cache/oidclogin /tmp/oidclogin /var/lib/php/tmp/mdl_cache_OPNsense_OIDCLogin_OIDCLogin.json
 	/usr/local/bin/php <<'EOT'
 <?php
 require_once 'config.inc';

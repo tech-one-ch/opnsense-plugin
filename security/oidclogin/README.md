@@ -50,9 +50,9 @@ Examples of issuer URLs:
   client gets. Choose RS256 or ES256 for the ID token: Keycloak signs HS256 tokens with its own key, not the client
   secret, so HS256 does not work.
 - **Microsoft Entra ID**: user name claim `preferred_username` or `upn` (an e-mail-like name: set the accepted
-  e-mail domains and a transformation if the local users have short names). Entra ID does not send `email_verified`:
-  with an e-mail-based user name, check "Trust unverified e-mail addresses". Groups are sent as object IDs unless the
-  application is configured to send names.
+  e-mail domains and a transformation if the local users have short names). Prefer `upn` (set by the tenant
+  administrators) and check "Trust unverified e-mail addresses"; never use the `email` claim of Entra ID, which users
+  can change. Groups are sent as object IDs unless the application is configured to send names.
 
 ## User mapping
 The **user name claim** (default `preferred_username`) gives the local user name, optionally transformed (lower
@@ -60,14 +60,20 @@ case, without the `@domain` part). Then:
 
 | Setting | Effect |
 |---|---|
-| Accepted e-mail domains | The claim must be an e-mail address in one of these domains. Required when the `@domain` part is removed (else `alice@other.example` would log in as `alice`). |
-| Trust unverified e-mail addresses | Off: when the user name is an e-mail address, the provider must send `email_verified: true`. |
-| Required groups | The groups claim must contain at least one of these values. |
-| Create users | The local user is created at the first login (random password, unusable for a password login). |
+| Accepted e-mail domains | The claim must be an e-mail address (exactly one `@`) in one of these domains. Required when the `@domain` part is removed (else `alice@other.example` would log in as `alice`). |
+| Trust unverified e-mail addresses | Off: when the user name is an e-mail address, it must be the `email` claim of the account and the provider must send `email_verified: true`. |
+| Required groups | The groups claim must contain at least one of these values (case insensitive). |
+| Create users | The local user is created at the first login (random password, unusable for a password login). Needs required groups or accepted e-mail domains, and the binding below. |
 | Synchronized groups | Local groups whose membership follows the groups claim at each login (same name, case insensitive). Other local groups are never changed. |
 | Default groups | Local groups always given. |
 | Bind users to their provider account | On by default: the provider account (`sub`) that logs in first as a local user is recorded; later logins as this user must come from the same account. Renaming an account at the provider cannot give access to another local user. Bindings are listed under the providers; delete one to allow another account. |
+| Existing local users | Local users that exist before their first login with this provider (created by hand). "Bound at their first login" (default): the first provider account with this user name gets the local user. "Only with a binding added by an administrator": add the binding in the bindings grid first (provider, `sub` of the account, local user); safer for administrator accounts. |
 | Allow system accounts | Off by default: `root` and other system accounts cannot log in with a provider. |
+| ID token algorithm (Advanced) | Default: the asymmetric algorithms announced by the provider (RS256 when it announces none). HS256/384/512 (client secret as key) only when chosen here. |
+
+The user name claim must be one that users cannot change at the provider (or only an administrator can):
+otherwise, before the first login of a local user, someone else could take that name. The **Test** button lists
+the settings that weaken the mapping.
 
 Without "Create users" and without groups, the local user must already exist (created by hand, with its groups).
 A user that ends up with no privilege (no group) is refused.
@@ -81,14 +87,22 @@ and puts "Local Database" back when no other server is left.
 
 ## Security
 - Authorization code flow with PKCE (S256), state (single use, 10 minutes, bound to the browser session) and nonce.
-- ID token: RS256/384/512, ES256/384/512, HS256/384/512 (client secret); `none` and every other algorithm are
-  refused; only algorithms announced by the provider; RSA keys of 2048 bits or more; issuer, audience / authorized
+- ID token: RS256/384/512, ES256/384/512 (announced by the provider, or the one chosen), HS256/384/512 only when
+  chosen (client secret of 32/48/64 bytes or more); `none` and every other algorithm are refused; RSA keys of 2048
+  bits or more with a valid exponent; issuer, audience / authorized
   party, expiry, issue time, not-before, nonce and subject checked; the keys are fetched again when the provider
   rotates them (at most once a minute).
 - HTTPS required (plain HTTP only with "Allow HTTP", for tests); TLS always verified; with a "Trusted CA", only
   that authority is trusted for the provider; no HTTP redirects followed; responses limited to 1 MB.
-- The client secret is write-only in the GUI and the API (never sent back). It is stored in `config.xml`, like the
-  passwords of LDAP servers: protect the configuration backups.
+- The client secret is write-only in the GUI and the API (never sent back, not even in the grid data). It is stored
+  in `config.xml`, like the passwords of LDAP servers: protect the configuration backups. Removing the package keeps
+  the settings (secrets included) in `config.xml`.
+- Changing the settings needs full administrator rights (the "System: OIDC Login" privilege alone can only read
+  them): whoever configures a provider can log in as any local user.
+- Discovery document and keys are cached in `/var/cache/oidclogin` (root only; ignored if its owner or mode is
+  wrong). A provider that does not answer is retried after 30 seconds at the earliest.
+- RFC 9207: the `iss` parameter of the callback is checked, and required when the provider announces it.
+- Values from the provider are cleaned before they are written to the audit log and escaped in the grids.
 - The callback only accepts the host names the core login page accepts (DNS rebind check).
 - The redirect after login only goes to a local page of the GUI.
 - The login session is the GUI session of the core (new session id after login).

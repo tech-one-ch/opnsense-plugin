@@ -3,15 +3,17 @@
 /*
  * OIDC Login: OpenID Connect relying party for one provider (authorization code flow with PKCE).
  *
- * Discovery document and keys (JWKS) are cached in /tmp/oidclogin (1 hour); the keys are fetched again when a token
- * is signed with an unknown key (rotation), at most once a minute. Plain PHP + curl: no OPNsense dependency.
+ * Discovery document and keys (JWKS) are cached in /var/cache/oidclogin (1 hour, root only); the keys are fetched
+ * again when a token is signed with an unknown key (rotation), at most once a minute. A failed discovery is
+ * remembered 30 seconds (the start of a login needs no authentication). Plain PHP + curl: no OPNsense dependency.
  */
 
 namespace OPNsense\OIDCLogin;
 
 class Client
 {
-    public const CACHE_DIR = '/tmp/oidclogin';
+    public const CACHE_DIR = '/var/cache/oidclogin';
+    private const FAIL_TTL = 30;
     private const CACHE_TTL = 3600;
     private const MAX_RESPONSE = 1048576;
 
@@ -87,14 +89,17 @@ class Client
             $opts[CURLOPT_POST] = true;
             $opts[CURLOPT_POSTFIELDS] = http_build_query($post, '', '&', PHP_QUERY_RFC3986);
         }
-        curl_setopt_array($ch, $opts);
-        $ok = curl_exec($ch);
-        $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $err = curl_error($ch);
-        if ($caDir !== null) {
-            @unlink($caDir . '/ca.pem');
-            @rmdir($caDir . '/certs');
-            @rmdir($caDir);
+        try {
+            curl_setopt_array($ch, $opts);
+            $ok = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $err = curl_error($ch);
+        } finally {
+            if ($caDir !== null) {
+                @unlink($caDir . '/ca.pem');
+                @rmdir($caDir . '/certs');
+                @rmdir($caDir);
+            }
         }
         if ($ok === false) {
             throw new OIDCException("request to {$url} failed: {$err}");
@@ -102,8 +107,10 @@ class Client
         $json = json_decode($body, true);
         if ($code != 200 || !is_array($json)) {
             /* provider error responses (RFC 6749 5.2) are short JSON objects: keep only the error fields */
-            $detail = is_array($json) ? trim(($json['error'] ?? '') . ' ' . ($json['error_description'] ?? '')) :
-                substr(preg_replace('/\s+/', ' ', $body), 0, 200);
+            /* never the raw body of a non-JSON reply (the issuer URL could point to an internal service) */
+            $detail = is_array($json) ?
+                substr(preg_replace('/[^\x20-\x7e]/', '?', trim(($json['error'] ?? '') . ' ' . ($json['error_description'] ?? ''))), 0, 300) :
+                'not a JSON reply (' . strlen($body) . ' bytes)';
             throw new OIDCException("HTTP {$code} from {$url}: {$detail}");
         }
         return $json;
@@ -115,10 +122,29 @@ class Client
         return self::CACHE_DIR . "/{$kind}-{$id}.json";
     }
 
+    /* the cache directory, only when it is ours: a directory (not a link), owned by this user, mode 0700 */
+    private static function cacheDir()
+    {
+        if (!file_exists(self::CACHE_DIR) && !is_link(self::CACHE_DIR)) {
+            @mkdir(self::CACHE_DIR, 0700, true);
+        }
+        $st = @lstat(self::CACHE_DIR);
+        $uid = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+        if ($st === false || ($st['mode'] & 0170000) !== 0040000 || $st['uid'] !== $uid || ($st['mode'] & 0777) !== 0700) {
+            return null;
+        }
+        return self::CACHE_DIR;
+    }
+
     private function cacheGet($kind, $maxAge)
     {
+        if (self::cacheDir() === null) {
+            return null;
+        }
         $file = $this->cacheFile($kind);
-        if (is_file($file) && time() - filemtime($file) < $maxAge) {
+        $st = @lstat($file);
+        $uid = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+        if ($st !== false && ($st['mode'] & 0170000) === 0100000 && $st['uid'] === $uid && time() - $st['mtime'] < $maxAge) {
             $data = json_decode((string)@file_get_contents($file), true);
             if (is_array($data)) {
                 return $data;
@@ -129,14 +155,19 @@ class Client
 
     private function cachePut($kind, array $data)
     {
-        if (!is_dir(self::CACHE_DIR)) {
-            @mkdir(self::CACHE_DIR, 0700, true);
+        if (self::cacheDir() === null) {
+            return;
         }
-        $file = $this->cacheFile($kind);
-        $tmp = $file . '.' . getmypid();
+        /* new file with a random name (never follows an existing one), then atomic rename */
+        $tmp = @tempnam(self::CACHE_DIR, 'tmp');
+        if ($tmp === false || dirname($tmp) !== self::CACHE_DIR) {
+            return;
+        }
+        @chmod($tmp, 0600);
         if (@file_put_contents($tmp, json_encode($data)) !== false) {
-            @chmod($tmp, 0600);
-            @rename($tmp, $file);
+            @rename($tmp, $this->cacheFile($kind));
+        } else {
+            @unlink($tmp);
         }
     }
 
@@ -150,6 +181,23 @@ class Client
         if ($disc !== null) {
             return $disc;
         }
+        $failed = $refresh ? null : $this->cacheGet('failed', self::FAIL_TTL);
+        if ($failed !== null) {
+            throw new OIDCException('provider unavailable (last attempt less than ' . self::FAIL_TTL . ' s ago): ' .
+                ($failed['message'] ?? ''));
+        }
+        try {
+            $disc = $this->fetchDiscovery();
+        } catch (OIDCException $e) {
+            $this->cachePut('failed', ['message' => $e->getMessage()]);
+            throw $e;
+        }
+        $this->cachePut('discovery', $disc);
+        return $disc;
+    }
+
+    private function fetchDiscovery()
+    {
         $issuer = $this->issuer();
         if ($issuer === '') {
             throw new OIDCException('no issuer configured');
@@ -173,7 +221,6 @@ class Client
             !in_array('code', $disc['response_types_supported'], true)) {
             throw new OIDCException('the provider does not support the authorization code flow');
         }
-        $this->cachePut('discovery', $disc);
         return $disc;
     }
 
@@ -257,8 +304,13 @@ class Client
         if (empty($tokens['id_token']) || !is_string($tokens['id_token'])) {
             throw new OIDCException('the token response has no ID token (is "openid" in the scopes?)');
         }
-        if (isset($tokens['token_type']) && strcasecmp((string)$tokens['token_type'], 'Bearer') !== 0) {
-            throw new OIDCException('unexpected token type: ' . $tokens['token_type']);
+        if (isset($tokens['token_type']) && (!is_string($tokens['token_type']) || strcasecmp($tokens['token_type'], 'Bearer') !== 0)) {
+            throw new OIDCException('unexpected token type');
+        }
+        /* RFC 6750 b64token: the access token goes into an HTTP header (UserInfo) */
+        if (isset($tokens['access_token']) &&
+            (!is_string($tokens['access_token']) || !preg_match('#^[A-Za-z0-9._~+/-]{1,8192}=*$#', $tokens['access_token']))) {
+            throw new OIDCException('invalid access token in the token response');
         }
         return $tokens;
     }
@@ -269,8 +321,10 @@ class Client
     public function verifyIdToken($idToken, $nonce)
     {
         $disc = $this->discovery();
-        $allowed = $disc['id_token_signing_alg_values_supported'] ?? [];
-        $allowed = is_array($allowed) ? array_values(array_intersect($allowed, Jwt::supportedAlgorithms())) : [];
+        $allowed = $this->allowedAlgorithms($disc);
+        if (empty($allowed)) {
+            throw new OIDCException('no usable ID token signature algorithm (choose one in the provider settings)');
+        }
         $secret = (string)($this->p['client_secret'] ?? '');
         try {
             [, $claims] = Jwt::verify($idToken, $this->jwks(), $secret, $allowed);
@@ -278,6 +332,23 @@ class Client
             [, $claims] = Jwt::verify($idToken, $this->jwks(true), $secret, $allowed);
         }
         return Jwt::validateClaims($claims, $disc['issuer'], $this->p['client_id'], $nonce);
+    }
+
+    /**
+     * ID token algorithms accepted: the one chosen in the settings, else the asymmetric ones the provider announces
+     * (RS256 when it announces none, the default of the specification). HMAC (client secret) only when chosen.
+     */
+    public function allowedAlgorithms(array $disc)
+    {
+        $chosen = (string)($this->p['id_token_alg'] ?? '');
+        if ($chosen !== '') {
+            return in_array($chosen, Jwt::supportedAlgorithms(), true) ? [$chosen] : [];
+        }
+        $announced = $disc['id_token_signing_alg_values_supported'] ?? null;
+        if (!is_array($announced) || empty($announced)) {
+            return ['RS256'];
+        }
+        return array_values(array_intersect(Jwt::asymmetricAlgorithms(), $announced));
     }
 
     /**
