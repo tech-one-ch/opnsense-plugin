@@ -69,7 +69,7 @@ transformation facultative (minuscules, sans la partie `@domaine`). Ensuite :
 |---|---|
 | Domaines e-mail acceptés | Le claim doit être une adresse e-mail (exactement un `@`) dans l'un de ces domaines. Obligatoire quand la partie `@domaine` est retirée (sinon `alice@autre.example` se connecterait comme `alice`). |
 | Faire confiance aux adresses e-mail non vérifiées | Désactivé : quand le nom d'utilisateur est une adresse e-mail, ce doit être le claim `email` du compte et le fournisseur doit envoyer `email_verified: true`. |
-| Groupes requis | Le claim des groupes doit contenir au moins une de ces valeurs (sans tenir compte de la casse). |
+| Groupes requis | Le claim des groupes doit contenir au moins une de ces valeurs (correspondance exacte, casse comprise). |
 | Créer les utilisateurs | L'utilisateur local est créé à la première connexion (mot de passe aléatoire, inutilisable pour une connexion par mot de passe). Nécessite des groupes requis ou des domaines e-mail acceptés, et la liaison ci-dessous. |
 | Groupes synchronisés | Groupes locaux dont l'appartenance suit le claim des groupes à chaque connexion (même nom, sans tenir compte de la casse). Les autres groupes locaux ne sont jamais modifiés. |
 | Groupes par défaut | Groupes locaux toujours attribués. |

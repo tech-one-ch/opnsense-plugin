@@ -232,8 +232,8 @@ class LoginFlow
             $raw = $claims[$provider['groups_claim']] ?? [];
             $groups = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : (is_string($raw) ? [$raw] : []);
         }
-        if (!empty($provider['required_groups']) &&
-            empty(array_intersect(array_map('strtolower', $provider['required_groups']), array_map('strtolower', $groups)))) {
+        /* exact match: at the provider, "Admins" and "admins" can be two different groups */
+        if (!empty($provider['required_groups']) && empty(array_intersect($provider['required_groups'], $groups))) {
             throw new OIDCException("user {$username} is in none of the required groups", 'denied');
         }
         /* before any change (user creation, groups): the binding of this user name must match */

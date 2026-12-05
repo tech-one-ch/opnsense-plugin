@@ -62,7 +62,7 @@ case, without the `@domain` part). Then:
 |---|---|
 | Accepted e-mail domains | The claim must be an e-mail address (exactly one `@`) in one of these domains. Required when the `@domain` part is removed (else `alice@other.example` would log in as `alice`). |
 | Trust unverified e-mail addresses | Off: when the user name is an e-mail address, it must be the `email` claim of the account and the provider must send `email_verified: true`. |
-| Required groups | The groups claim must contain at least one of these values (case insensitive). |
+| Required groups | The groups claim must contain at least one of these values (exact match, case included). |
 | Create users | The local user is created at the first login (random password, unusable for a password login). Needs required groups or accepted e-mail domains, and the binding below. |
 | Synchronized groups | Local groups whose membership follows the groups claim at each login (same name, case insensitive). Other local groups are never changed. |
 | Default groups | Local groups always given. |
