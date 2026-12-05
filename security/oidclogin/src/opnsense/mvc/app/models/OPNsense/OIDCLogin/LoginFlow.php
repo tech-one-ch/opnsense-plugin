@@ -1,0 +1,265 @@
+<?php
+
+/*
+ * OIDC Login: login entry point and callback (/oidc_login.php), outside of the GUI login (no guiconfig.inc).
+ *
+ * 1. /oidc_login.php?provider=<uuid>[&redir=<local url>]: checks the provider (enabled and selected as web GUI
+ *    authentication server), stores state, nonce and PKCE verifier in the PHP session, redirects to the provider.
+ * 2. /oidc_login.php?code=...&state=...: single use state of this session (10 minutes), code exchange, ID token
+ *    verification, optional UserInfo, user mapping (claim -> local user, required groups, creation and group
+ *    synchronization), then the GUI session is opened as session_auth() does after a password login.
+ */
+
+namespace OPNsense\OIDCLogin;
+
+use OPNsense\Core\Config;
+
+class LoginFlow
+{
+    private const STATE_TTL = 600;
+    private const MAX_PENDING = 5;
+
+    private $provider = null;
+
+    private function log($message, $priority = LOG_ERR)
+    {
+        $who = $this->provider !== null ? " (provider {$this->provider['name']})" : '';
+        auth_log(sprintf('OIDC login%s from %s: %s', $who, $_SERVER['REMOTE_ADDR'] ?? '?', $message), $priority);
+    }
+
+    private function startSession()
+    {
+        /* same cookie as the GUI login (authgui.inc session_auth()) */
+        $https = (string)Config::getInstance()->object()->system->webgui->protocol !== 'http';
+        $params = session_get_cookie_params();
+        session_set_cookie_params($params['lifetime'], $params['path'], null, $https, true);
+        session_set_cookie_params(['SameSite' => 'Lax']);
+        session_start();
+    }
+
+    private function fail(OIDCException $e)
+    {
+        $this->log('failed: ' . $e->getMessage());
+        $texts = [
+            'expired' => L10n::t('The login request is unknown or expired. Start again from the login page.'),
+            'denied' => L10n::t('This account is not allowed to log in to this firewall.'),
+            'error' => L10n::t('The login failed. The reason is in the audit log of the firewall (System > Log Files > Audit).'),
+        ];
+        $text = $texts[$e->category] ?? $texts['error'];
+        http_response_code($e->category === 'error' ? 500 : 403);
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Cache-Control: no-store');
+        header('X-Frame-Options: DENY');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
+        $title = htmlspecialchars(L10n::t('Single sign-on failed'), ENT_QUOTES);
+        $back = htmlspecialchars(L10n::t('Back to the login page'), ENT_QUOTES);
+        echo "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{$title}</title></head>" .
+            '<body style="font-family:sans-serif;max-width:40em;margin:4em auto">' .
+            "<h3>{$title}</h3><p>" . htmlspecialchars($text, ENT_QUOTES) . "</p><p><a href=\"/\">{$back}</a></p>" .
+            '</body></html>';
+        exit;
+    }
+
+    private function redirect($url)
+    {
+        header('Cache-Control: no-store');
+        header('Location: ' . $url);
+        exit;
+    }
+
+    public function run()
+    {
+        $this->startSession();
+        try {
+            if (isset($_GET['code']) || isset($_GET['error']) || isset($_GET['state'])) {
+                $this->callback();
+            } else {
+                $this->start();
+            }
+        } catch (OIDCException $e) {
+            $this->fail($e);
+        } catch (\Throwable $e) {
+            $this->fail(new OIDCException(get_class($e) . ': ' . $e->getMessage()));
+        }
+    }
+
+    private function loadProvider($uuid)
+    {
+        $provider = is_string($uuid) ? Settings::provider($uuid) : null;
+        if ($provider === null) {
+            throw new OIDCException('unknown provider', 'expired');
+        }
+        $this->provider = $provider;
+        if (!Settings::allowedForWebgui($provider)) {
+            throw new OIDCException('provider disabled, or not selected as authentication server in System > Settings > Administration', 'denied');
+        }
+        return $provider;
+    }
+
+    private function redirectUri()
+    {
+        $uri = Settings::redirectUri($_SERVER['HTTP_HOST'] ?? '');
+        if ($uri === null) {
+            throw new OIDCException('host name not accepted (DNS rebind check): ' . substr((string)($_SERVER['HTTP_HOST'] ?? ''), 0, 100));
+        }
+        return $uri;
+    }
+
+    private function start()
+    {
+        $provider = $this->loadProvider($_GET['provider'] ?? null);
+        $client = new Client($provider);
+        $redirectUri = $this->redirectUri();
+        $redir = (new \OPNsense\Core\SanitizeFilter())->sanitize((string)($_GET['redir'] ?? ''), 'local_uri');
+        $pending = $_SESSION['oidclogin'] ?? [];
+        $pending = is_array($pending) ? $pending : [];
+        /* forget expired requests, keep the newest few (several tabs) */
+        $pending = array_filter($pending, function ($p) {
+            return is_array($p) && time() - ($p['time'] ?? 0) < self::STATE_TTL;
+        });
+        while (count($pending) >= self::MAX_PENDING) {
+            array_shift($pending);
+        }
+        $state = Jwt::b64urlEncode(random_bytes(32));
+        $entry = [
+            'provider' => $provider['uuid'],
+            'nonce' => Jwt::b64urlEncode(random_bytes(32)),
+            'verifier' => Jwt::b64urlEncode(random_bytes(48)),
+            'redirect_uri' => $redirectUri,
+            'redir' => is_string($redir) ? $redir : '',
+            'time' => time(),
+        ];
+        $url = $client->authorizeUrl($redirectUri, $state, $entry['nonce'], $entry['verifier']);
+        $pending[$state] = $entry;
+        $_SESSION['oidclogin'] = $pending;
+        session_write_close();
+        $this->redirect($url);
+    }
+
+    private function callback()
+    {
+        $state = $_GET['state'] ?? '';
+        $pending = $_SESSION['oidclogin'] ?? [];
+        $entry = (is_string($state) && is_array($pending)) ? ($pending[$state] ?? null) : null;
+        if (is_array($pending) && is_string($state)) {
+            /* single use */
+            unset($pending[$state]);
+            $_SESSION['oidclogin'] = $pending;
+        }
+        if (!is_array($entry) || time() - ($entry['time'] ?? 0) >= self::STATE_TTL) {
+            throw new OIDCException('unknown, already used or expired state (start again from the login page)', 'expired');
+        }
+        $provider = $this->loadProvider($entry['provider']);
+        if (isset($_GET['error'])) {
+            $error = substr(preg_replace('/[^\x20-\x7e]/', '', (string)$_GET['error']), 0, 100);
+            $desc = substr(preg_replace('/[^\x20-\x7e]/', '', (string)($_GET['error_description'] ?? '')), 0, 300);
+            throw new OIDCException("the provider returned an error: {$error} {$desc}",
+                in_array($error, ['access_denied', 'login_required', 'consent_required'], true) ? 'denied' : 'error');
+        }
+        $code = $_GET['code'] ?? '';
+        if (!is_string($code) || $code === '' || strlen($code) > 4096) {
+            throw new OIDCException('no authorization code in the callback');
+        }
+        if (isset($_GET['iss']) && is_string($_GET['iss'])) {
+            /* RFC 9207 mix-up protection, when the provider sends it */
+            $disc = (new Client($provider))->discovery();
+            if ($_GET['iss'] !== $disc['issuer']) {
+                throw new OIDCException('the callback comes from another issuer (iss parameter)');
+            }
+        }
+        $client = new Client($provider);
+        $tokens = $client->exchangeCode($code, $entry['verifier'], $entry['redirect_uri']);
+        $claims = $client->verifyIdToken($tokens['id_token'], $entry['nonce']);
+        if ($provider['userinfo']) {
+            $claims = $client->userinfo($tokens['access_token'] ?? '', $claims);
+        }
+        $username = $this->mapUser($provider, $claims);
+        $this->openSession($username, $claims, $entry['redir']);
+    }
+
+    /* claim value -> local user name, all checks, creation and group synchronization */
+    private function mapUser(array $provider, array $claims)
+    {
+        $value = $claims[$provider['username_claim']] ?? null;
+        if (!is_string($value) || $value === '') {
+            throw new OIDCException("no \"{$provider['username_claim']}\" claim (user name) for subject {$claims['sub']}", 'denied');
+        }
+        $username = $value;
+        if (in_array($provider['username_transform'], ['strip_domain', 'strip_domain_lower'], true)) {
+            $username = explode('@', $username)[0];
+        }
+        if (in_array($provider['username_transform'], ['lower', 'strip_domain_lower'], true)) {
+            $username = strtolower($username);
+        }
+        if (!preg_match('/^[a-zA-Z0-9._-]{1,32}$/', $username) &&
+            !preg_match('/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i', $username)) {
+            throw new OIDCException('user name not valid for a local user: ' . substr($username, 0, 64), 'denied');
+        }
+        $groups = [];
+        if ($provider['groups_claim'] !== '') {
+            $raw = $claims[$provider['groups_claim']] ?? [];
+            $groups = is_array($raw) ? array_values(array_filter($raw, 'is_string')) : (is_string($raw) ? [$raw] : []);
+        }
+        if (!empty($provider['required_groups']) && empty(array_intersect($provider['required_groups'], $groups))) {
+            throw new OIDCException("user {$username} is in none of the required groups", 'denied');
+        }
+        $local = $this->localUser($username);
+        if (!$provider['allow_root'] && ($username === 'root' || ($local !== null && (string)$local->scope === 'system'))) {
+            throw new OIDCException("user {$username} is a system account (allow it in the provider settings)", 'denied');
+        }
+        if ($provider['create_users'] || !empty($provider['sync_groups']) || !empty($provider['default_groups'])) {
+            if ($local === null && !$provider['create_users']) {
+                throw new OIDCException("no local user {$username} (user creation is off)", 'denied');
+            }
+            (new GroupSync())->sync($username, $groups, $provider['sync_groups'], $provider['default_groups'],
+                $provider['create_users']);
+            Config::getInstance()->forceReload();
+            $local = $this->localUser($username);
+        }
+        if ($local === null) {
+            throw new OIDCException("no local user {$username}" .
+                ($provider['create_users'] ? ' (not created: no synchronized or default group for this user)' : ''), 'denied');
+        }
+        if ((string)$local->disabled === '1') {
+            throw new OIDCException("local user {$username} is disabled", 'denied');
+        }
+        $expires = (string)$local->expires;
+        if ($expires !== '' && strtotime($expires) !== false && strtotime($expires) < time()) {
+            throw new OIDCException("local user {$username} is expired", 'denied');
+        }
+        $service = new \OPNsense\Auth\Services\WebGui();
+        $service->setUserName((string)$local->name);
+        if (!$service->checkConstraints()) {
+            throw new OIDCException("user {$username} may not log in to the web GUI", 'denied');
+        }
+        return (string)$local->name;
+    }
+
+    private function localUser($username)
+    {
+        foreach (Config::getInstance()->object()->system->user ?? [] as $user) {
+            if ((string)$user->name === $username) {
+                return $user;
+            }
+        }
+        return null;
+    }
+
+    private function openSession($username, array $claims, $redir)
+    {
+        /* same session values as session_auth() after a password login; new id against session fixation
+           (the session is still open: started by run()) */
+        session_regenerate_id(true);
+        $_SESSION = [];
+        $_SESSION['Username'] = $username;
+        $_SESSION['last_access'] = time();
+        $_SESSION['protocol'] = (string)Config::getInstance()->object()->system->webgui->protocol;
+        $_SESSION['oidclogin_provider'] = $this->provider['uuid'];
+        session_write_close();
+        $this->log(sprintf("successful login for user '%s' (subject %s)", $username, $claims['sub']), LOG_NOTICE);
+        if ($redir !== '') {
+            $this->redirect($redir);
+        }
+        $this->redirect('/' . (new \OPNsense\Core\ACL())->getLandingPage($username));
+    }
+}

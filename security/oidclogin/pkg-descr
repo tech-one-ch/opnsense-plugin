@@ -1,0 +1,4 @@
+Log in to the OPNsense web GUI with OpenID Connect providers (authentik, Keycloak,
+Microsoft Entra ID, ...): authorization code flow with PKCE, ID token verification,
+local user mapping, optional user creation and group synchronization from a groups claim.
+Each provider is an authentication server of System > Settings > Administration.

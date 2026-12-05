@@ -1,0 +1,9 @@
+<acl>
+    <page-system-oidclogin>
+        <name>System: OIDC Login</name>
+        <patterns>
+            <pattern>ui/oidclogin/*</pattern>
+            <pattern>api/oidclogin/*</pattern>
+        </patterns>
+    </page-system-oidclogin>
+</acl>

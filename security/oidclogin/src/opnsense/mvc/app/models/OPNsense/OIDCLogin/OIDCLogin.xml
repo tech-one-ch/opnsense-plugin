@@ -1,0 +1,104 @@
+<model>
+    <mount>//OPNsense/oidclogin</mount>
+    <version>0.1.0</version>
+    <description>Web GUI login with OpenID Connect providers</description>
+    <items>
+        <providers>
+            <provider type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^&lt;&gt;&amp;"'\\]{1,60}$/u</Mask>
+                    <ValidationMessage>Name: 1 to 60 characters, without &lt; &gt; &amp; " ' \.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <type>UniqueConstraint</type>
+                            <ValidationMessage>Another provider has this name.</ValidationMessage>
+                        </check001>
+                    </Constraints>
+                </name>
+                <issuer type="UrlField">
+                    <Required>Y</Required>
+                </issuer>
+                <client_id type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[\x21-\x7e]{1,255}$/</Mask>
+                    <ValidationMessage>Client ID: 1 to 255 printable characters, no spaces.</ValidationMessage>
+                </client_id>
+                <client_secret type="UpdateOnlyTextField">
+                    <Mask>/^[\x20-\x7e]{0,512}$/</Mask>
+                    <ValidationMessage>Client secret: up to 512 printable characters.</ValidationMessage>
+                </client_secret>
+                <scopes type="TextField">
+                    <Default>openid profile email</Default>
+                    <Required>Y</Required>
+                    <Mask>/^(?=(.* )?openid( |$))[\x21-\x7e]+( [\x21-\x7e]+){0,19}$/</Mask>
+                    <ValidationMessage>Scopes: separated by spaces, "openid" is required.</ValidationMessage>
+                </scopes>
+                <prompt type="OptionField">
+                    <BlankDesc>Default of the provider</BlankDesc>
+                    <OptionValues>
+                        <login>Always ask for the password (login)</login>
+                        <select_account>Choose the account (select_account)</select_account>
+                        <consent>Ask for consent (consent)</consent>
+                    </OptionValues>
+                </prompt>
+                <ca type="CertificateField">
+                    <Type>ca</Type>
+                    <BlankDesc>System trust store</BlankDesc>
+                </ca>
+                <allow_http type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </allow_http>
+                <userinfo type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </userinfo>
+                <username_claim type="TextField">
+                    <Default>preferred_username</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_:.\/-]{1,64}$/</Mask>
+                    <ValidationMessage>Claim name: letters, digits and _ : . / - only.</ValidationMessage>
+                </username_claim>
+                <username_transform type="OptionField">
+                    <Default>none</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <none>Unchanged</none>
+                        <lower>Lower case</lower>
+                        <strip_domain>Without the @domain part</strip_domain>
+                        <strip_domain_lower>Without the @domain part, lower case</strip_domain_lower>
+                    </OptionValues>
+                </username_transform>
+                <groups_claim type="TextField">
+                    <Default>groups</Default>
+                    <Mask>/^[A-Za-z0-9_:.\/-]{0,64}$/</Mask>
+                    <ValidationMessage>Claim name: letters, digits and _ : . / - only.</ValidationMessage>
+                </groups_claim>
+                <required_groups type="CSVListField">
+                    <Mask>/^([^,\n]{1,128})(,[^,\n]{1,128}){0,49}$/u</Mask>
+                    <ValidationMessage>Required groups: up to 50 names.</ValidationMessage>
+                </required_groups>
+                <create_users type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </create_users>
+                <sync_groups type="AuthGroupField">
+                    <Multiple>Y</Multiple>
+                </sync_groups>
+                <default_groups type="AuthGroupField">
+                    <Multiple>Y</Multiple>
+                </default_groups>
+                <allow_root type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </allow_root>
+                <description type="DescriptionField"/>
+            </provider>
+        </providers>
+    </items>
+</model>
