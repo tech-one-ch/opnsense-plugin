@@ -189,7 +189,7 @@
         <id>provider.ca</id>
         <label>Trusted CA</label>
         <type>dropdown</type>
-        <help>Certificate authority (System > Trust > Authorities) that signed the provider's HTTPS certificate, when it is not in the system trust store.</help>
+        <help>Certificate authority (System > Trust > Authorities) that signed the provider's HTTPS certificate. When set, only this authority is trusted for this provider (the system trust store is not used).</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

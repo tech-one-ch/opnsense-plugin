@@ -74,11 +74,14 @@ class Client
                 return strlen($chunk);
             },
         ];
-        $caFile = null;
+        $caDir = null;
         if (!empty($this->p['ca_pem'])) {
-            $caFile = tempnam(sys_get_temp_dir(), 'oidcca');
-            file_put_contents($caFile, $this->p['ca_pem']);
-            $opts[CURLOPT_CAINFO] = $caFile;
+            /* only this CA (pinning): its own file, and an empty CA directory instead of the system one */
+            $caDir = sys_get_temp_dir() . '/oidcca-' . bin2hex(random_bytes(8));
+            mkdir($caDir . '/certs', 0700, true);
+            file_put_contents($caDir . '/ca.pem', $this->p['ca_pem']);
+            $opts[CURLOPT_CAINFO] = $caDir . '/ca.pem';
+            $opts[CURLOPT_CAPATH] = $caDir . '/certs';
         }
         if ($post !== null) {
             $opts[CURLOPT_POST] = true;
@@ -88,8 +91,10 @@ class Client
         $ok = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $err = curl_error($ch);
-        if ($caFile !== null) {
-            @unlink($caFile);
+        if ($caDir !== null) {
+            @unlink($caDir . '/ca.pem');
+            @rmdir($caDir . '/certs');
+            @rmdir($caDir);
         }
         if ($ok === false) {
             throw new OIDCException("request to {$url} failed: {$err}");
