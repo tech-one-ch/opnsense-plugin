@@ -25,8 +25,8 @@ class LoginFlow
     {
         $who = $this->provider !== null ? " (provider {$this->provider['name']})" : '';
         /* claim values end up in the message: printable ASCII only, bounded (no forged log lines) */
-        $message = substr(preg_replace('/[^\x20-\x7e]/', '?', (string)$message), 0, 1000);
-        auth_log(sprintf('OIDC login%s from %s: %s', $who, $_SERVER['REMOTE_ADDR'] ?? '?', $message), $priority);
+        $line = sprintf('OIDC login%s from %s: %s', $who, $_SERVER['REMOTE_ADDR'] ?? '?', (string)$message);
+        auth_log(substr(preg_replace('/[^\x20-\x7e]/', '?', $line), 0, 1200), $priority);
     }
 
     private function startSession()
@@ -205,7 +205,7 @@ class LoginFlow
         }
         /* identity based on an e-mail address: it must be the address the provider verified (email claim with
            email_verified true), unless the administrator trusts the claim explicitly */
-        $byEmail = $provider['username_claim'] === 'email' || $domain !== null ||
+        $byEmail = $provider['username_claim'] === 'email' || $domain !== null || str_contains($value, '@') ||
             (isset($claims['email']) && is_string($claims['email']) && strcasecmp($claims['email'], $value) === 0);
         if ($byEmail && !$provider['trust_email']) {
             $verified = ($claims['email_verified'] ?? null) === true || ($claims['email_verified'] ?? null) === 'true';
@@ -224,7 +224,7 @@ class LoginFlow
             $username = strtolower($username);
         }
         if (!preg_match('/^[a-zA-Z0-9._-]{1,32}$/', $username) &&
-            !preg_match('/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i', $username)) {
+            !(strlen($username) <= 64 && preg_match('/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i', $username))) {
             throw new OIDCException('user name not valid for a local user: ' . substr($username, 0, 64), 'denied');
         }
         $groups = [];
@@ -237,7 +237,8 @@ class LoginFlow
             throw new OIDCException("user {$username} is in none of the required groups", 'denied');
         }
         /* before any change (user creation, groups): the binding of this user name must match */
-        $newBinding = $provider['bind_subject'] && Bindings::check($provider['uuid'], $claims['sub'], $username);
+        $bind = $provider['bind_subject'] || $provider['existing_users'] === 'bound_only';
+        $newBinding = $bind && Bindings::check($provider['uuid'], $claims['sub'], $username);
         $local = $this->localUser($username);
         if (!$provider['allow_root'] && ($username === 'root' || ($local !== null && (string)$local->scope === 'system'))) {
             throw new OIDCException("user {$username} is a system account (allow it in the provider settings)", 'denied');
@@ -250,7 +251,7 @@ class LoginFlow
         if ($local !== null) {
             /* an existing user: its own checks come before any change of its groups */
             $this->checkLocalUser($local);
-            if ($newBinding && $provider['bind_subject'] && $provider['existing_users'] === 'bound_only') {
+            if ($newBinding && $provider['existing_users'] === 'bound_only') {
                 throw new OIDCException("local user {$username} has no binding for subject {$claims['sub']} " .
                     '(existing users need a binding added by an administrator)', 'denied');
             }
@@ -259,10 +260,16 @@ class LoginFlow
             if ($local === null && !$provider['create_users']) {
                 throw new OIDCException("no local user {$username} (user creation is off)", 'denied');
             }
+            $created = $local === null;
             (new GroupSync())->sync($username, $groups, $provider['sync_groups'], $provider['default_groups'],
                 $provider['create_users']);
             Config::getInstance()->forceReload();
             $local = $this->localUser($username);
+            if ($created && $local !== null && $newBinding) {
+                /* a user created for this account belongs to it, even if a check below refuses this login */
+                $this->bind($provider, $claims['sub'], (string)$local->name);
+                $newBinding = false;
+            }
         }
         if ($local === null) {
             throw new OIDCException("no local user {$username}" .
@@ -275,10 +282,16 @@ class LoginFlow
             throw new OIDCException("user {$username} has no privilege (no group?)", 'denied');
         }
         if ($newBinding) {
-            Bindings::add($provider['uuid'], $claims['sub'], (string)$local->name);
-            $this->log(sprintf("local user '%s' bound to subject %s", (string)$local->name, $claims['sub']), LOG_NOTICE);
+            $this->bind($provider, $claims['sub'], (string)$local->name);
         }
         return (string)$local->name;
+    }
+
+    private function bind(array $provider, $subject, $username)
+    {
+        if (Bindings::add($provider['uuid'], $subject, $username)) {
+            $this->log(sprintf("local user '%s' bound to subject %s", $username, $subject), LOG_NOTICE);
+        }
     }
 
     private function localUser($username, $anyCase = false)

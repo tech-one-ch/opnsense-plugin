@@ -47,6 +47,19 @@ class OIDCLogin extends BaseModel
                     $ref . '.create_users'
                 ));
             }
+            if ((string)$node->existing_users === 'bound_only' && (string)$node->bind_subject !== '1') {
+                $messages->appendMessage(new Message(
+                    L10n::t('Administrator-added bindings need the binding of users to their provider account.'),
+                    $ref . '.existing_users'
+                ));
+            }
+            if (str_starts_with((string)$node->id_token_alg, 'HS') && (string)$node->client_secret !== '' &&
+                strlen((string)$node->client_secret) < (int)substr((string)$node->id_token_alg, 2) / 8) {
+                $messages->appendMessage(new Message(
+                    L10n::t('The client secret is too short for this algorithm (HS256: 32 bytes, HS384: 48, HS512: 64).'),
+                    $ref . '.id_token_alg'
+                ));
+            }
             if ((string)$node->create_users === '1' && (string)$node->bind_subject !== '1') {
                 $messages->appendMessage(new Message(
                     L10n::t('Creating users needs the binding of users to their provider account.'),

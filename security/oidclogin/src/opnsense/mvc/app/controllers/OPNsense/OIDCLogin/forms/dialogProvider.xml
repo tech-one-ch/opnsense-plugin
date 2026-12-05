@@ -110,7 +110,7 @@
         <id>provider.existing_users</id>
         <label>Existing local users</label>
         <type>dropdown</type>
-        <help>Local users that already exist (created by hand, or by another provider) and have no binding yet. "Bound at their first login": the first provider account with this user name gets the local user, so users must not be able to choose their user name at the provider. "Only with a binding added by an administrator": add the binding below first (safer for administrator accounts). Users created by this provider are always bound at their creation.</help>
+        <help>Local users that already exist (created by hand, or by another provider) and have no binding yet. "Bound at their first login": the first provider account with this user name gets the local user, so users must not be able to choose their user name at the provider. "Only with a binding added by an administrator": add the binding below first (default, safer). Users created by this provider are always bound at their creation. A user bound through another provider needs a binding for this one.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

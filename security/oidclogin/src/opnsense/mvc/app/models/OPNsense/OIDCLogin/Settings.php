@@ -65,7 +65,8 @@ class Settings
             'username_transform' => (string)$node->username_transform,
             'email_domains' => array_values(array_filter(array_map('strtolower', explode(',', (string)$node->email_domains)), 'strlen')),
             'bind_subject' => (string)$node->bind_subject === '1',
-            'existing_users' => (string)$node->existing_users === 'bound_only' ? 'bound_only' : 'bind',
+            /* default (also for providers saved before this setting existed): administrator-added bindings */
+            'existing_users' => (string)$node->existing_users === 'bind' ? 'bind' : 'bound_only',
             'trust_email' => (string)$node->trust_email === '1',
             'groups_claim' => (string)$node->groups_claim,
             'required_groups' => array_values(array_filter(explode(',', (string)$node->required_groups), 'strlen')),

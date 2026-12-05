@@ -55,9 +55,20 @@ class SettingsController extends ApiMutableModelControllerBase
     {
         /* $uuid may be a batch (comma separated): the check covers all of them */
         $this->assertNotLastServer((string)$uuid);
+        $uuids = array_map('trim', explode(',', (string)$uuid));
         $result = $this->delBase('providers.provider', $uuid);
         if (($result['result'] ?? '') === 'deleted') {
-            Settings::removeWebguiServers(explode(',', (string)$uuid));
+            Settings::removeWebguiServers($uuids);
+            /* bindings of the deleted providers (a provider recreated with the same uuid must not inherit them) */
+            $orphans = [];
+            foreach ($this->getModel()->bindings->binding->iterateItems() as $buuid => $binding) {
+                if (in_array((string)$binding->provider, $uuids, true)) {
+                    $orphans[] = $buuid;
+                }
+            }
+            if (!empty($orphans)) {
+                $this->delBase('bindings.binding', implode(',', $orphans));
+            }
         }
         return $result;
     }

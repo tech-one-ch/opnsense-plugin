@@ -11,7 +11,7 @@
                 </enabled>
                 <name type="TextField">
                     <Required>Y</Required>
-                    <Mask>/^[^&lt;&gt;&amp;"'\\]{1,60}$/u</Mask>
+                    <Mask>/^[^&lt;&gt;&amp;"'\\\x00-\x1f\x7f]{1,60}$/u</Mask>
                     <ValidationMessage>Name: 1 to 60 characters, without &lt; &gt; &amp; " ' \.</ValidationMessage>
                     <Constraints>
                         <check001>
@@ -87,7 +87,7 @@
                     <Required>Y</Required>
                 </bind_subject>
                 <existing_users type="OptionField">
-                    <Default>bind</Default>
+                    <Default>bound_only</Default>
                     <Required>Y</Required>
                     <OptionValues>
                         <bind>Bound at their first login</bind>

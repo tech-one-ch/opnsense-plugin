@@ -130,7 +130,18 @@ class Client
         }
         $st = @lstat(self::CACHE_DIR);
         $uid = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+        if ($st !== false && ($st['mode'] & 0170000) === 0040000 && $st['uid'] === $uid && ($st['mode'] & 0777) !== 0700) {
+            /* our own directory with a wrong mode (created by hand): fix it */
+            @chmod(self::CACHE_DIR, 0700);
+            clearstatcache(true, self::CACHE_DIR);
+            $st = @lstat(self::CACHE_DIR);
+        }
         if ($st === false || ($st['mode'] & 0170000) !== 0040000 || $st['uid'] !== $uid || ($st['mode'] & 0777) !== 0700) {
+            static $logged = false;
+            if (!$logged) {
+                $logged = true;
+                syslog(LOG_WARNING, 'os-oidclogin: cache directory ' . self::CACHE_DIR . ' ignored (not a directory of this user with mode 0700)');
+            }
             return null;
         }
         return self::CACHE_DIR;

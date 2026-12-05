@@ -23,9 +23,17 @@ class Bindings
         if ($node === null) {
             return true;
         }
+        $elsewhere = null;
+        $here = false;
         foreach ($node->binding as $binding) {
             if ((string)$binding->provider !== $provider) {
+                if (strcasecmp((string)$binding->username, $username) === 0) {
+                    $elsewhere = (string)$binding->provider;
+                }
                 continue;
+            }
+            if (strcasecmp((string)$binding->username, $username) === 0) {
+                $here = true;
             }
             $sameUser = strcasecmp((string)$binding->username, $username) === 0;
             $sameSubject = (string)$binding->subject === $subject;
@@ -41,6 +49,11 @@ class Bindings
                     ", not {$username} (renamed at the provider?): delete the binding in System > Access > OIDC Login if this is intended", 'denied');
             }
         }
+        if (!$here && $elsewhere !== null) {
+            /* bound through another provider: the same name at this provider may be another person */
+            throw new OIDCException("local user {$username} is bound to an account of another provider ({$elsewhere}): " .
+                'add a binding for this provider in System > Access > OIDC Login if this is the same person', 'denied');
+        }
         return true;
     }
 
@@ -50,7 +63,7 @@ class Bindings
         try {
             /* again under the lock (lock() reloads the configuration): another login may have bound it meanwhile */
             if (!self::check($provider, $subject, $username)) {
-                return;
+                return false;
             }
             $mdl = new OIDCLogin();
             $node = $mdl->bindings->binding->Add();
@@ -60,6 +73,7 @@ class Bindings
             $node->created = gmdate('Y-m-d H:i:s') . ' UTC';
             $mdl->serializeToConfig(false, true);
             Config::getInstance()->save();
+            return true;
         } finally {
             Config::getInstance()->unlock();
         }
