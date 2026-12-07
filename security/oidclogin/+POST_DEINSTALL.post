@@ -1,0 +1,34 @@
+# OIDC Login: the providers selected as web GUI authentication servers would stay in System > Settings >
+# Administration without their code: remove them there (back to "Local Database" when none is left, so that
+# password login works again). The settings stay in config.xml (//OPNsense/oidclogin) for a reinstall.
+# Not on upgrades.
+logger -t os-oidclogin "post-deinstall (upgrade: ${PKG_UPGRADE:-no})"
+if [ "${PKG_UPGRADE:-}" != "true" ]; then
+	rm -rf /var/cache/oidclogin /tmp/oidclogin /var/lib/php/tmp/mdl_cache_OPNsense_OIDCLogin_OIDCLogin.json
+	/usr/local/bin/php <<'EOT'
+<?php
+require_once 'config.inc';
+use OPNsense\Core\Config;
+
+$cnf = Config::getInstance()->lock(true)->object();
+$mode = (string)($cnf->system->webgui->authmode ?? '');
+if ($mode !== '') {
+    $keep = array_values(array_filter(explode(',', $mode), function ($s) {
+        return strpos($s, 'oidc-') !== 0;
+    }));
+    if (count($keep) != count(explode(',', $mode))) {
+        if (empty($keep)) {
+            unset($cnf->system->webgui->authmode);
+        } else {
+            $cnf->system->webgui->authmode = implode(',', $keep);
+        }
+        Config::getInstance()->save();
+        syslog(LOG_NOTICE, 'os-oidclogin: OIDC providers removed from the web GUI authentication servers');
+    }
+}
+Config::getInstance()->unlock();
+EOT
+	if [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
+		/usr/local/opnsense/scripts/firmware/register.php remove os-oidclogin > /dev/null 2>&1 || true
+	fi
+fi

@@ -1,0 +1,224 @@
+<form>
+    <field>
+        <type>header</type>
+        <label>Provider</label>
+    </field>
+    <field>
+        <id>provider.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+            <width>6em</width>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>Shown on the login page ("Login using ...") and in the authentication servers of System > Settings > Administration.</help>
+    </field>
+    <field>
+        <id>provider.issuer</id>
+        <label>Issuer URL</label>
+        <type>text</type>
+        <help>Issuer of the provider: /.well-known/openid-configuration is added to it. Examples: https://auth.example.com/application/o/opnsense/ (authentik), https://sso.example.com/realms/example (Keycloak), https://login.microsoftonline.com/TENANT-ID/v2.0 (Microsoft Entra ID).</help>
+    </field>
+    <field>
+        <id>provider.client_id</id>
+        <label>Client ID</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>provider.client_secret</id>
+        <label>Client secret</label>
+        <type>password</type>
+        <help>Never shown again once saved: leave empty to keep the saved secret. Without a secret, the provider must accept a public client (PKCE).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.scopes</id>
+        <label>Scopes</label>
+        <type>text</type>
+        <help>Separated by spaces, "openid" is required. Add the scope that gives the groups claim when your provider needs one (e.g. "groups" for Keycloak with a group mapper).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <grid_view>
+            <visible>true</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Users and groups</label>
+    </field>
+    <field>
+        <id>provider.username_claim</id>
+        <label>User name claim</label>
+        <type>text</type>
+        <help>Claim giving the local user name (System > Access > Users). Usual values: preferred_username, email, upn (Entra ID).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.username_transform</id>
+        <label>User name transformation</label>
+        <type>dropdown</type>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.email_domains</id>
+        <label>Accepted e-mail domains</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>When the user name claim is an e-mail address: only these domains are accepted. Required with a transformation that removes the @domain part.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.trust_email</id>
+        <label>Trust unverified e-mail addresses</label>
+        <type>checkbox</type>
+        <help>When the user name is an e-mail address, it must be the e-mail address of the account (email claim) and the provider must mark it as verified (email_verified claim). Check this only when users cannot change the user name claim at the provider, e.g. the upn claim of Microsoft Entra ID (never its email claim, which users can change).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.bind_subject</id>
+        <label>Bind users to their provider account</label>
+        <type>checkbox</type>
+        <help>Record the provider account (subject) at the first login of each local user; later logins as this user must come from the same account. Protects against an account renamed at the provider to the name of another user. Bindings are listed below the providers.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.existing_users</id>
+        <label>Existing local users</label>
+        <type>dropdown</type>
+        <help>Local users that already exist (created by hand, or by another provider) and have no binding yet. "Bound at their first login": the first provider account with this user name gets the local user, so users must not be able to choose their user name at the provider. "Only with a binding added by an administrator": add the binding below first (default, safer). Users created by this provider are always bound at their creation. A user bound through another provider needs a binding for this one.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.groups_claim</id>
+        <label>Groups claim</label>
+        <type>text</type>
+        <help>Claim with the list of groups of the user (used by the two settings below). Empty: no groups.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.required_groups</id>
+        <label>Required groups</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Optional: only users in at least one of these groups (values of the groups claim) can log in.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.create_users</id>
+        <label>Create users</label>
+        <type>checkbox</type>
+        <help>Create the local user at the first login (random password, unusable). Needs synchronized or default groups: a user that ends up in no group is not created.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.sync_groups</id>
+        <label>Synchronized groups</label>
+        <type>select_multiple</type>
+        <help>Local groups whose membership follows the groups claim at each login (same name, case insensitive): the user is added to the listed groups found in the claim and removed from the others. Other local groups are never changed.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.default_groups</id>
+        <label>Default groups</label>
+        <type>select_multiple</type>
+        <help>Local groups always given to users of this provider.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.allow_root</id>
+        <label>Allow system accounts</label>
+        <type>checkbox</type>
+        <help>Allow logging in as root (or another system account) with this provider. Off by default: a compromised provider account must not give root.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <type>header</type>
+        <label>Advanced</label>
+        <collapse>true</collapse>
+    </field>
+    <field>
+        <id>provider.prompt</id>
+        <label>Login prompt</label>
+        <type>dropdown</type>
+        <help>"prompt" parameter sent to the provider.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.id_token_alg</id>
+        <label>ID token algorithm</label>
+        <type>dropdown</type>
+        <help>Signature algorithm accepted for the ID token. Default: the asymmetric algorithms the provider announces (RS256 when it announces none). HS256/384/512 use the client secret as key (at least 32/48/64 bytes): only when the provider signs with the client secret.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.userinfo</id>
+        <label>Use UserInfo</label>
+        <type>checkbox</type>
+        <help>Also read the claims of the UserInfo endpoint (when the ID token lacks the user name or the groups).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.ca</id>
+        <label>Trusted CA</label>
+        <type>dropdown</type>
+        <help>Certificate authority (System > Trust > Authorities) that signed the provider's HTTPS certificate. When set, only this authority is trusted for this provider (the system trust store is not used).</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>provider.allow_http</id>
+        <label>Allow HTTP</label>
+        <type>checkbox</type>
+        <help>Accept a provider in plain HTTP. For tests only: the tokens and the client secret then cross the network unprotected.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+</form>

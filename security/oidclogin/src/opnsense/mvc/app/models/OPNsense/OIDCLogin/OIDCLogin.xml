@@ -1,0 +1,164 @@
+<model>
+    <mount>//OPNsense/oidclogin</mount>
+    <version>0.1.0</version>
+    <description>Web GUI login with OpenID Connect providers</description>
+    <items>
+        <providers>
+            <provider type="ArrayField">
+                <enabled type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </enabled>
+                <name type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[^&lt;&gt;&amp;"'\\\x00-\x1f\x7f]{1,60}$/u</Mask>
+                    <ValidationMessage>Name: 1 to 60 characters, without &lt; &gt; &amp; " ' \.</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <type>UniqueConstraint</type>
+                            <ValidationMessage>Another provider has this name.</ValidationMessage>
+                        </check001>
+                    </Constraints>
+                </name>
+                <issuer type="UrlField">
+                    <Required>Y</Required>
+                </issuer>
+                <client_id type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9._:@\/+=~-]{1,255}$/</Mask>
+                    <ValidationMessage>Client ID: 1 to 255 characters among letters, digits and . _ : @ / + = ~ -</ValidationMessage>
+                </client_id>
+                <client_secret type="UpdateOnlyTextField">
+                    <Mask>/^[\x20-\x7e]{0,512}$/</Mask>
+                    <ValidationMessage>Client secret: up to 512 printable characters.</ValidationMessage>
+                </client_secret>
+                <scopes type="TextField">
+                    <Default>openid profile email</Default>
+                    <Required>Y</Required>
+                    <Mask>/^(?=(.* )?openid( |$))[\x21-\x7e]+( [\x21-\x7e]+){0,19}$/</Mask>
+                    <ValidationMessage>Scopes: separated by spaces, "openid" is required.</ValidationMessage>
+                </scopes>
+                <prompt type="OptionField">
+                    <BlankDesc>Default of the provider</BlankDesc>
+                    <OptionValues>
+                        <login>Always ask for the password (login)</login>
+                        <select_account>Choose the account (select_account)</select_account>
+                        <consent>Ask for consent (consent)</consent>
+                    </OptionValues>
+                </prompt>
+                <ca type="CertificateField">
+                    <Type>ca</Type>
+                    <BlankDesc>System trust store</BlankDesc>
+                </ca>
+                <allow_http type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </allow_http>
+                <userinfo type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </userinfo>
+                <username_claim type="TextField">
+                    <Default>preferred_username</Default>
+                    <Required>Y</Required>
+                    <Mask>/^[A-Za-z0-9_:.\/-]{1,64}$/</Mask>
+                    <ValidationMessage>Claim name: letters, digits and _ : . / - only.</ValidationMessage>
+                </username_claim>
+                <username_transform type="OptionField">
+                    <Default>none</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <none>Unchanged</none>
+                        <lower>Lower case</lower>
+                        <strip_domain>Without the @domain part</strip_domain>
+                        <strip_domain_lower>Without the @domain part, lower case</strip_domain_lower>
+                    </OptionValues>
+                </username_transform>
+                <email_domains type="CSVListField">
+                    <Mask>/^([a-z0-9.-]{1,253})(,[a-z0-9.-]{1,253}){0,49}$/i</Mask>
+                    <ValidationMessage>E-mail domains: up to 50 domain names.</ValidationMessage>
+                </email_domains>
+                <trust_email type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </trust_email>
+                <bind_subject type="BooleanField">
+                    <Default>1</Default>
+                    <Required>Y</Required>
+                </bind_subject>
+                <existing_users type="OptionField">
+                    <Default>bound_only</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <bind>Bound at their first login</bind>
+                        <bound_only>Only with a binding added by an administrator</bound_only>
+                    </OptionValues>
+                </existing_users>
+                <id_token_alg type="OptionField">
+                    <BlankDesc>Asymmetric algorithms announced by the provider</BlankDesc>
+                    <OptionValues>
+                        <RS256>RS256</RS256>
+                        <RS384>RS384</RS384>
+                        <RS512>RS512</RS512>
+                        <ES256>ES256</ES256>
+                        <ES384>ES384</ES384>
+                        <ES512>ES512</ES512>
+                        <HS256>HS256 (client secret)</HS256>
+                        <HS384>HS384 (client secret)</HS384>
+                        <HS512>HS512 (client secret)</HS512>
+                    </OptionValues>
+                </id_token_alg>
+                <groups_claim type="TextField">
+                    <Default>groups</Default>
+                    <Mask>/^[A-Za-z0-9_:.\/-]{0,64}$/</Mask>
+                    <ValidationMessage>Claim name: letters, digits and _ : . / - only.</ValidationMessage>
+                </groups_claim>
+                <required_groups type="CSVListField">
+                    <Mask>/^([^,\n]{1,128})(,[^,\n]{1,128}){0,49}$/u</Mask>
+                    <ValidationMessage>Required groups: up to 50 names.</ValidationMessage>
+                </required_groups>
+                <create_users type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </create_users>
+                <sync_groups type="AuthGroupField">
+                    <Multiple>Y</Multiple>
+                </sync_groups>
+                <default_groups type="AuthGroupField">
+                    <Multiple>Y</Multiple>
+                </default_groups>
+                <allow_root type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </allow_root>
+                <description type="DescriptionField"/>
+            </provider>
+        </providers>
+        <bindings>
+            <!-- local user <-> provider subject (sub), recorded at the first login when bind_subject is on -->
+            <binding type="ArrayField">
+                <provider type="ModelRelationField">
+                    <Model>
+                        <providers>
+                            <source>OPNsense.OIDCLogin.OIDCLogin</source>
+                            <items>providers.provider</items>
+                            <display>name</display>
+                        </providers>
+                    </Model>
+                    <Required>Y</Required>
+                </provider>
+                <subject type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[\x21-\x7e]{1,255}$/</Mask>
+                    <ValidationMessage>Subject: 1 to 255 printable ASCII characters, no spaces (the sub claim of the provider).</ValidationMessage>
+                </subject>
+                <username type="TextField">
+                    <Required>Y</Required>
+                    <Mask>/^[a-zA-Z0-9._%+@-]{1,64}$/</Mask>
+                    <ValidationMessage>Local user: the name of a user of System > Access > Users.</ValidationMessage>
+                </username>
+                <created type="TextField"/>
+            </binding>
+        </bindings>
+    </items>
+</model>

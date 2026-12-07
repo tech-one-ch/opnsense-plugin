@@ -1,0 +1,5 @@
+# OIDC Login: firmware plugin list (System > Firmware > Plugins): an install from the command line does not register
+# the plugin and it is shown as "misconfigured"
+if [ -x /usr/local/opnsense/scripts/firmware/register.php ]; then
+	/usr/local/opnsense/scripts/firmware/register.php install os-oidclogin > /dev/null 2>&1 || true
+fi

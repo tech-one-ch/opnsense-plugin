@@ -1,0 +1,25 @@
+<form>
+    <field>
+        <id>binding.username</id>
+        <label>Local user</label>
+        <type>text</type>
+        <help>Name of the local user (System > Access > Users).</help>
+    </field>
+    <field>
+        <id>binding.provider</id>
+        <label>Provider</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>binding.subject</id>
+        <label>Subject (sub)</label>
+        <type>text</type>
+        <help>Identifier (sub claim) of the account at the provider, e.g. the user ID shown by the provider. With "Existing local users: only with a binding added by an administrator", only this account can log in as this user.</help>
+    </field>
+    <field>
+        <id>binding.created</id>
+        <label>First login</label>
+        <type>text</type>
+        <readonly>true</readonly>
+    </field>
+</form>

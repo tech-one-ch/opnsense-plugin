@@ -27,6 +27,10 @@ step "Self-tests"
 for t in www/proxypolicies/src/opnsense/scripts/proxypolicies/temp_check.py; do
   python3 "$t" --selftest || bad "$t"
 done
+for t in */*/tests/run.php; do
+  [ -f "$t" ] || continue
+  php "$t" || bad "$t"
+done
 
 step "Shell scripts (shellcheck, errors)"
 SH="$(git ls-files '*.sh' 'tools/bsd-find' '*/+*.pre' '*/+*.post' '*/*/+*.pre' '*/*/+*.post')"
