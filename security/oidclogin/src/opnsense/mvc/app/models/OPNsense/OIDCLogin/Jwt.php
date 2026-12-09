@@ -161,7 +161,8 @@ class Jwt
         if ($candidates == 0) {
             throw new OIDCKeyException('no matching signing key in the provider keys (JWKS)');
         }
-        throw new OIDCException('invalid token signature');
+        /* a key problem as well: the provider may have replaced the key under the same kid (keys fetched again) */
+        throw new OIDCKeyException('invalid token signature');
     }
 
     /**

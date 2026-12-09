@@ -327,7 +327,8 @@ class Client
     }
 
     /**
-     * Verify the ID token: signature (keys fetched again once when no key matches), then the claims.
+     * Verify the ID token: signature (keys fetched again once, at most once a minute, when no key matches or the
+     * signature is wrong: rotation, or a key replaced under the same kid), then the claims.
      */
     public function verifyIdToken($idToken, $nonce)
     {

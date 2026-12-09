@@ -4,7 +4,22 @@
 
 ## OIDC Login (`os-oidclogin`)
 
-### 0.1.0 (work in progress)
+### 0.1.1 (work in progress)
+Security fixes after an audit. Updating is recommended.
+- A user created at login is removed from every group this provider does not give. The core leaves the id of a
+  deleted user in its groups and gives the same id to the next user created: a new single sign-on user could inherit
+  the groups of a deleted user, up to the administrators group.
+- A binding now belongs to one local user, not to its name. After the user is deleted, or deleted and created
+  again, the binding is "orphaned": the provider account is refused until an administrator deletes the binding or
+  saves it again. Bindings recorded by 0.1.0 are completed at the next login of their user: check the list of
+  bound users after the update.
+- Synchronized groups must have exactly the name of the group in the claim, case included (as required groups).
+- The provider keys are fetched again when a signature is wrong (key replaced under the same key id), at most once
+  a minute.
+- A subject or a user name ending with a line break is refused.
+- Provider test: warnings for plain HTTP and for groups that give every privilege.
+
+### 0.1.0 (2026-12-07)
 First version.
 - Web GUI login with OpenID Connect providers (authorization code flow with PKCE), several providers, each one an
   authentication server of System > Settings > Administration (selected there to appear on the login page).

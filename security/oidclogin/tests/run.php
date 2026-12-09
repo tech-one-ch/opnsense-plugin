@@ -1,7 +1,7 @@
 <?php
 
 /*
- * OIDC Login: unit tests of the ID token verification (Jwt.php). Plain PHP with openssl, no OPNsense needed.
+ * OIDC Login: unit tests of the ID token verification (Jwt.php) and of the user mapping rules (Rules.php). Plain PHP with openssl, no OPNsense needed.
  * Usage: php security/oidclogin/tests/run.php   (exit code 1 when a test fails)
  */
 
@@ -11,6 +11,7 @@ $dir = __DIR__ . '/../src/opnsense/mvc/app/models/OPNsense/OIDCLogin/';
 require_once $dir . 'OIDCException.php';
 require_once $dir . 'OIDCKeyException.php';
 require_once $dir . 'Jwt.php';
+require_once $dir . 'Rules.php';
 
 $failures = 0;
 $count = 0;
@@ -219,6 +220,37 @@ throws('RSA even e', fn() => Jwt::jwkToPem(array_merge($rsaJwk, ['e' => b64("\x0
 $d = openssl_pkey_get_details($k2041)['rsa'];
 throws('RSA 2041 bits', fn() => Jwt::jwkToPem(['kty' => 'RSA', 'n' => b64("\x01" . substr($d['n'], 1)), 'e' => b64($d['e'])]), OIDCException::class, '2048');
 throws('EC crv array', fn() => jv(sign(['alg' => 'ES256', 'kid' => 'x'], $claims, $ec256, $l256), [['kty' => 'EC', 'kid' => 'x', 'crv' => ['P-256'], 'x' => 'a', 'y' => 'b']], ''), OIDCKeyException::class);
+
+/* a wrong signature is a key problem too (key replaced under the same kid): the caller fetches the keys again */
+throws('wrong key, same kid', fn() => jv(sign(['alg' => 'RS256', 'kid' => 'rsa1'], $claims, rsaKey()[0]), $jwks, ''), OIDCKeyException::class, 'invalid token signature');
+
+/* user mapping rules */
+check('subject ok', Rules::validSubject('auth0|abc-123'));
+check('subject with final line break', !Rules::validSubject("abc\n"));
+check('subject with space', !Rules::validSubject('a b'));
+check('subject empty', !Rules::validSubject(''));
+check('subject 256 characters', !Rules::validSubject(str_repeat('a', 256)));
+check('subject not a string', !Rules::validSubject(['a']));
+check('user name ok', Rules::validUsername('alice.b-c_d'));
+check('user name e-mail ok', Rules::validUsername('alice+fw@example.org'));
+check('user name with final line break', !Rules::validUsername("alice\n"));
+check('user name e-mail with final line break', !Rules::validUsername("alice@example.org\n"));
+check('user name 33 characters', !Rules::validUsername(str_repeat('a', 33)));
+check('user name with space', !Rules::validUsername('alice b'));
+check('user name not a string', !Rules::validUsername(null));
+check('exact groups', Rules::exactGroups(['admins', 'Admins', 'ADMINS', 'x', 5, 'fw'], ['admins', 'fw', 'other']) === ['admins', 'fw']);
+check('exact groups, other case only', Rules::exactGroups(['ADMINS'], ['admins']) === []);
+check('exact groups, no duplicates', Rules::exactGroups(['fw', 'fw'], ['fw']) === ['fw']);
+$grp = ['admins' => ['0', '2000', '2002'], 'fw-users' => ['2000'], 'Readers' => ['2000'], 'other' => ['2001'], 'empty' => []];
+check('foreign groups of a new user', Rules::foreignGroups($grp, '2000', ['fw-users']) === ['admins', 'Readers']);
+check('foreign groups, kept without the case', Rules::foreignGroups($grp, '2000', ['FW-Users', 'readers', 'ADMINS']) === []);
+check('foreign groups, not a member', Rules::foreignGroups($grp, '2003', []) === []);
+check('foreign groups, id as a number', Rules::foreignGroups(['admins' => [0, 2000]], 2000, []) === ['admins']);
+check('foreign groups, no partial id', Rules::foreignGroups(['admins' => ['20000', '200']], '2000', []) === []);
+check('binding state ok', Rules::bindingState('u-1', 'u-1') === 'ok');
+check('binding state pending', Rules::bindingState('', 'u-1') === 'pending' && Rules::bindingState('', null) === 'pending');
+check('binding state orphan (user deleted)', Rules::bindingState('u-1', null) === 'orphan');
+check('binding state orphan (user recreated)', Rules::bindingState('u-1', 'u-2') === 'orphan');
 
 echo ($count - $failures) . "/{$count} tests passed\n";
 exit($failures ? 1 : 0);

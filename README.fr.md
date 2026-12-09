@@ -8,7 +8,7 @@ Plugins pour [OPNsense](https://opnsense.org/) maintenus par Tech-One. Ce n'est 
 |---|---|---|---|
 | Amorçage du dépôt (`vendor/techone-repo`) | `techone-repo` | 0.2.3 | Ajoute le dépôt de paquets signé Tech-One à un firewall |
 | [Proxy Policies](www/proxypolicies/README.fr.md) | `os-proxypolicies` | 0.6.0 (en cours de développement) | Politiques du proxy web Squid : mode transparent / explicite par réseau, une seule liste de règles, authentification unique Active Directory, WPAD |
-| [OIDC Login](security/oidclogin/README.fr.md) | `os-oidclogin` | 0.1.0 (en cours de développement) | Connexion à l'interface web avec des fournisseurs OpenID Connect (authentik, Keycloak, Entra ID) : authentification unique, association des utilisateurs, synchronisation des groupes |
+| [OIDC Login](security/oidclogin/README.fr.md) | `os-oidclogin` | 0.1.1 (en cours de développement) | Connexion à l'interface web avec des fournisseurs OpenID Connect (authentik, Keycloak, Entra ID) : authentification unique, association des utilisateurs, synchronisation des groupes |
 
 ## Organisation
 Le dépôt suit l'organisation de l'arborescence officielle [opnsense/plugins](https://github.com/opnsense/plugins) :

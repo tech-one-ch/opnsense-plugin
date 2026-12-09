@@ -7,10 +7,12 @@
 namespace OPNsense\OIDCLogin\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\OIDCLogin\Bindings;
 use OPNsense\OIDCLogin\Client;
 use OPNsense\OIDCLogin\Jwt;
 use OPNsense\OIDCLogin\L10n;
 use OPNsense\OIDCLogin\OIDCException;
+use OPNsense\OIDCLogin\Rules;
 use OPNsense\OIDCLogin\Settings;
 
 class SettingsController extends ApiMutableModelControllerBase
@@ -113,24 +115,46 @@ class SettingsController extends ApiMutableModelControllerBase
         $providers = Settings::providers();
         foreach ($result['rows'] ?? [] as $i => $row) {
             $result['rows'][$i]['provider'] = $providers[$row['provider']]['name'] ?? $row['provider'];
+            /* ok, pending (local user not recorded yet) or orphan (the bound local user was deleted or replaced) */
+            $result['rows'][$i]['state'] = Rules::bindingState($row['user_uuid'] ?? '', Bindings::userUuid($row['username']));
+            unset($result['rows'][$i]['user_uuid']);
         }
         return $result;
     }
 
     public function getBindingAction($uuid = null)
     {
-        return $this->getBase('binding', 'bindings.binding', $uuid);
+        $result = $this->getBase('binding', 'bindings.binding', $uuid);
+        unset($result['binding']['user_uuid']);
+        return $result;
+    }
+
+    /**
+     * The local user of a binding saved by an administrator is the user that has this name now (never a value of
+     * the request); empty when there is no such user yet (recorded at its first login).
+     */
+    private function bindingOverlay($uuid = null)
+    {
+        $post = $this->request->getPost('binding');
+        $username = is_array($post) && isset($post['username']) && is_string($post['username']) ? $post['username'] : null;
+        if ($username === null && $uuid !== null) {
+            $node = $this->getModel()->getNodeByReference('bindings.binding.' . $uuid);
+            $username = $node !== null ? (string)$node->username : '';
+        }
+        return ['user_uuid' => (string)Bindings::userUuid((string)$username)];
     }
 
     /* added by hand: an administrator binds a local user to a provider account in advance */
     public function addBindingAction()
     {
-        return L10n::api($this->addBase('binding', 'bindings.binding', ['created' => gmdate('Y-m-d H:i:s') . ' UTC (admin)']));
+        return L10n::api($this->addBase('binding', 'bindings.binding',
+            ['created' => gmdate('Y-m-d H:i:s') . ' UTC (admin)'] + $this->bindingOverlay()));
     }
 
+    /* saving a binding again confirms it for the local user that has this name now (orphaned binding) */
     public function setBindingAction($uuid)
     {
-        return L10n::api($this->setBase('binding', 'bindings.binding', $uuid));
+        return L10n::api($this->setBase('binding', 'bindings.binding', $uuid, $this->bindingOverlay((string)$uuid)));
     }
 
     public function delBindingAction($uuid)
@@ -182,6 +206,13 @@ class SettingsController extends ApiMutableModelControllerBase
         }
         if (empty((new Client($provider))->allowedAlgorithms($disc))) {
             $warnings[] = L10n::t('No asymmetric ID token algorithm announced: choose the algorithm in the provider settings.');
+        }
+        if ($provider['allow_http']) {
+            $warnings[] = L10n::t('Plain HTTP is allowed: the tokens and the client secret cross the network unprotected (tests only).');
+        }
+        $admin = Settings::adminGroups(array_merge($provider['sync_groups'], $provider['default_groups']));
+        if (!empty($admin)) {
+            $warnings[] = sprintf(L10n::t('Groups given by this provider have every privilege (%s): the provider decides who is an administrator of this firewall.'), implode(', ', $admin));
         }
         /* settings that weaken the mapping of provider accounts to local users */
         if (!$provider['bind_subject']) {

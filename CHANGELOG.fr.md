@@ -4,7 +4,25 @@
 
 ## OIDC Login (`os-oidclogin`)
 
-### 0.1.0 (en cours de développement)
+### 0.1.1 (en cours de développement)
+Correctifs de sécurité après un audit. Mise à jour recommandée.
+- Un utilisateur créé à la connexion est retiré de tout groupe que ce fournisseur ne donne pas. Le cœur laisse
+  l'identifiant d'un utilisateur supprimé dans ses groupes et donne le même identifiant au prochain utilisateur créé :
+  un nouvel utilisateur de l'authentification unique pouvait hériter des groupes d'un utilisateur supprimé, jusqu'au
+  groupe des administrateurs.
+- Une liaison appartient maintenant à un utilisateur local, pas à son nom. Après la suppression de l'utilisateur, ou
+  sa suppression puis sa recréation, la liaison est « orpheline » : le compte du fournisseur est refusé tant qu'un
+  administrateur ne supprime pas la liaison ou ne l'enregistre pas de nouveau. Les liaisons enregistrées par la 0.1.0
+  sont complétées à la prochaine connexion de leur utilisateur : vérifiez la liste des utilisateurs liés après la
+  mise à jour.
+- Les groupes synchronisés doivent porter exactement le nom du groupe du claim, casse comprise (comme les groupes
+  requis).
+- Les clés du fournisseur sont relues quand une signature est fausse (clé remplacée sous le même identifiant de
+  clé), au plus une fois par minute.
+- Un sujet ou un nom d'utilisateur qui se termine par un retour à la ligne est refusé.
+- Test du fournisseur : avertissements pour le HTTP non chiffré et pour les groupes qui donnent tous les privilèges.
+
+### 0.1.0 (2026-12-07)
 Première version.
 - Connexion à l'interface web avec des fournisseurs OpenID Connect (flux « authorization code » avec PKCE), plusieurs
   fournisseurs, chacun étant un serveur d'authentification de Système > Paramètres > Administration (à y

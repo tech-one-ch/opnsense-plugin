@@ -5,7 +5,7 @@
 Log in to the OPNsense web GUI with an OpenID Connect identity provider (single sign-on): authentik, Keycloak,
 Microsoft Entra ID, or any provider that implements OpenID Connect discovery and the authorization code flow.
 
-Version 0.1.0: first version, work in progress. Test it on a lab firewall first.
+Version 0.1.1: work in progress. Test it on a lab firewall first.
 
 ## How it works
 - OPNsense (26.x) has a single sign-on hook: each enabled provider of this plugin becomes an **authentication
@@ -64,9 +64,9 @@ case, without the `@domain` part). Then:
 | Trust unverified e-mail addresses | Off: when the user name is an e-mail address, it must be the `email` claim of the account and the provider must send `email_verified: true`. |
 | Required groups | The groups claim must contain at least one of these values (exact match, case included). |
 | Create users | The local user is created at the first login (random password, unusable for a password login). Needs required groups or accepted e-mail domains, and the binding below. |
-| Synchronized groups | Local groups whose membership follows the groups claim at each login (same name, case insensitive). Other local groups are never changed. |
+| Synchronized groups | Local groups whose membership follows the groups claim at each login (exactly the same name, case included). Other local groups are never changed, except for a user created at this login: it is removed from any other group (the core can leave the id of a deleted user in a group and give that id to the new user). |
 | Default groups | Local groups always given. |
-| Bind users to their provider account | On by default: the provider account (`sub`) that logs in first as a local user is recorded; later logins as this user must come from the same account. Renaming an account at the provider cannot give access to another local user. Bindings are listed under the providers; delete one to allow another account. |
+| Bind users to their provider account | On by default: the provider account (`sub`) that logs in first as a local user is recorded; later logins as this user must come from the same account. Renaming an account at the provider cannot give access to another local user. Bindings are listed under the providers; delete one to allow another account. A binding belongs to one local user, not to its name: when the user is deleted (or deleted and created again), the binding is shown as "orphaned" and the provider account is refused until the binding is deleted, or saved again by an administrator. |
 | Existing local users | Local users that exist before their first login with this provider (created by hand). "Only with a binding added by an administrator" (default): add the binding in the bindings grid first (provider, `sub` of the account, local user). "Bound at their first login": the first provider account with this user name gets the local user (only when users cannot choose their user name at the provider). A user bound through one provider is refused through another provider until a binding is added for it. |
 | Allow system accounts | Off by default: `root` and other system accounts cannot log in with a provider. |
 | ID token algorithm (Advanced) | Default: the asymmetric algorithms announced by the provider (RS256 when it announces none). HS256/384/512 (client secret as key) only when chosen here. |
@@ -107,7 +107,7 @@ and puts "Local Database" back when no other server is left.
 - The redirect after login only goes to a local page of the GUI.
 - The login session is the GUI session of the core (new session id after login).
 
-## Limitations (0.1.0)
+## Limitations (0.1.1)
 - No logout at the provider: the GUI logout ends the firewall session only.
 - No encrypted ID tokens (JWE), no PS256 / EdDSA signatures.
 - Group names with a comma cannot be synchronized (the core group sync splits on commas).

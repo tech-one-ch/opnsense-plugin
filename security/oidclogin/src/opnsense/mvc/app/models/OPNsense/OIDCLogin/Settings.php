@@ -45,6 +45,21 @@ class Settings
         return $names;
     }
 
+    /**
+     * Groups, among the given names, that give every privilege (page-all).
+     */
+    public static function adminGroups(array $names)
+    {
+        $result = [];
+        foreach (Config::getInstance()->object()->system->group ?? [] as $group) {
+            $privs = explode(',', implode(',', (array)$group->priv));
+            if (in_array((string)$group->name, $names, true) && in_array('page-all', $privs, true)) {
+                $result[] = (string)$group->name;
+            }
+        }
+        return $result;
+    }
+
     private static function toArray($uuid, $node)
     {
         return [

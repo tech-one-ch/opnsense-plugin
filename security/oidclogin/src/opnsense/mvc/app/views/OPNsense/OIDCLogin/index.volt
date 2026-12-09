@@ -16,7 +16,11 @@
             issuer: '{{ lang._('Issuer')|escape_js }}',
             algorithms: '{{ lang._('ID token algorithms')|escape_js }}',
             keys: '{{ lang._('Signing keys')|escape_js }}',
-            close: '{{ lang._('Close')|escape_js }}'
+            close: '{{ lang._('Close')|escape_js }}',
+            orphan: '{{ lang._('orphaned')|escape_js }}',
+            orphanTitle: '{{ lang._('The local user of this binding was deleted, or deleted and created again: this provider account is refused. Delete the binding, or save it again if the user with this name is the same person.')|escape_js }}',
+            pending: '{{ lang._('not used yet')|escape_js }}',
+            pendingTitle: '{{ lang._('Added in advance: the local user is recorded at the first login.')|escape_js }}'
         };
         let names = {};
 
@@ -90,7 +94,15 @@
             del: API + 'del_binding/',
             options: {
                 formatters: {
-                    default: escaped,
+                    default: function (column, row) {
+                        let cell = escaped(column, row);
+                        if (column.id === 'username' && row.state === 'orphan') {
+                            cell += ' <span class="label label-danger" title="' + text(T.orphanTitle) + '">' + text(T.orphan) + '</span>';
+                        } else if (column.id === 'username' && row.state === 'pending') {
+                            cell += ' <span class="label label-default" title="' + text(T.pendingTitle) + '">' + text(T.pending) + '</span>';
+                        }
+                        return cell;
+                    },
                     commands: function (column, row) {
                         return '<button type="button" class="btn btn-xs btn-default command-edit bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-pencil"></span></button> ' +
                             '<button type="button" class="btn btn-xs btn-default command-delete bootgrid-tooltip" data-row-id="' + row.uuid + '"><span class="fa fa-fw fa-trash-o"></span></button>';
