@@ -184,7 +184,7 @@ class LoginFlow
     private function mapUser(array $provider, array $claims)
     {
         /* OpenID Connect: sub is an ASCII string of 255 characters at most (also shown in the bindings grid) */
-        if (!preg_match('/^[\x21-\x7e]{1,255}$/', $claims['sub'])) {
+        if (!Rules::validSubject($claims['sub'])) {
             throw new OIDCException('subject (sub) is not 1 to 255 printable ASCII characters');
         }
         $value = $claims[$provider['username_claim']] ?? null;
@@ -223,8 +223,7 @@ class LoginFlow
         if (in_array($provider['username_transform'], ['lower', 'strip_domain_lower'], true)) {
             $username = strtolower($username);
         }
-        if (!preg_match('/^[a-zA-Z0-9._-]{1,32}$/', $username) &&
-            !(strlen($username) <= 64 && preg_match('/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i', $username))) {
+        if (!Rules::validUsername($username)) {
             throw new OIDCException('user name not valid for a local user: ' . substr($username, 0, 64), 'denied');
         }
         $groups = [];
@@ -237,9 +236,12 @@ class LoginFlow
             throw new OIDCException("user {$username} is in none of the required groups", 'denied');
         }
         /* before any change (user creation, groups): the binding of this user name must match */
-        $bind = $provider['bind_subject'] || $provider['existing_users'] === 'bound_only';
-        $newBinding = $bind && Bindings::check($provider['uuid'], $claims['sub'], $username);
         $local = $this->localUser($username);
+        $bind = $provider['bind_subject'] || $provider['existing_users'] === 'bound_only';
+        /* new: to record after a successful login; adopt: bound by name only (added in advance, or by version
+           0.1.0), the local user is recorded at this login; bound: same account and same local user as before */
+        $binding = $bind ? Bindings::check($provider['uuid'], $claims['sub'], $username, $this->userUuid($local)) : 'none';
+        $newBinding = $binding === 'new';
         if (!$provider['allow_root'] && ($username === 'root' || ($local !== null && (string)$local->scope === 'system'))) {
             throw new OIDCException("user {$username} is a system account (allow it in the provider settings)", 'denied');
         }
@@ -261,13 +263,24 @@ class LoginFlow
                 throw new OIDCException("no local user {$username} (user creation is off)", 'denied');
             }
             $created = $local === null;
-            (new GroupSync())->sync($username, $groups, $provider['sync_groups'], $provider['default_groups'],
-                $provider['create_users']);
+            $sync = new GroupSync();
+            $sync->sync($username, $groups, $provider['sync_groups'], $provider['default_groups'], $provider['create_users']);
             Config::getInstance()->forceReload();
             $local = $this->localUser($username);
+            if ($created && $local !== null) {
+                /* the core gives a new user the id of a deleted one, and leaves that id in the groups of the
+                   deleted user: a user created here is only in the groups of this provider */
+                $stale = $sync->stripForeign((string)$local->name, array_merge($provider['sync_groups'], $provider['default_groups']));
+                if (!empty($stale)) {
+                    $this->log(sprintf("new local user '%s' (uid %s) removed from %s: membership left by a deleted user with the same uid",
+                        (string)$local->name, (string)$local->uid, implode(', ', $stale)), LOG_WARNING);
+                    Config::getInstance()->forceReload();
+                    $local = $this->localUser($username);
+                }
+            }
             if ($created && $local !== null && $newBinding) {
                 /* a user created for this account belongs to it, even if a check below refuses this login */
-                $this->bind($provider, $claims['sub'], (string)$local->name);
+                $this->bind($provider, $claims['sub'], $local);
                 $newBinding = false;
             }
         }
@@ -282,14 +295,24 @@ class LoginFlow
             throw new OIDCException("user {$username} has no privilege (no group?)", 'denied');
         }
         if ($newBinding) {
-            $this->bind($provider, $claims['sub'], (string)$local->name);
+            $this->bind($provider, $claims['sub'], $local);
+        } elseif ($binding === 'adopt' &&
+            Bindings::adopt($provider['uuid'], $claims['sub'], (string)$local->name, (string)$this->userUuid($local))) {
+            $this->log(sprintf("binding of local user '%s' to subject %s completed (local user recorded)", (string)$local->name, $claims['sub']), LOG_NOTICE);
         }
         return (string)$local->name;
     }
 
-    private function bind(array $provider, $subject, $username)
+    /* uuid of a local user (config.xml attribute), null without a user */
+    private function userUuid($local)
     {
-        if (Bindings::add($provider['uuid'], $subject, $username)) {
+        return $local !== null ? (string)($local->attributes()['uuid'] ?? '') : null;
+    }
+
+    private function bind(array $provider, $subject, $local)
+    {
+        $username = (string)$local->name;
+        if (Bindings::add($provider['uuid'], $subject, $username, (string)$this->userUuid($local))) {
             $this->log(sprintf("local user '%s' bound to subject %s", $username, $subject), LOG_NOTICE);
         }
     }

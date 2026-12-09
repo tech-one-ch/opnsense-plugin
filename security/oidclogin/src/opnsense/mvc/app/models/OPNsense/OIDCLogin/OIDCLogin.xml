@@ -158,6 +158,11 @@
                     <ValidationMessage>Local user: the name of a user of System > Access > Users.</ValidationMessage>
                 </username>
                 <created type="TextField"/>
+                <!-- uuid of the local user (set by the plugin, never by the form): empty until the first login of
+                     a binding added in advance -->
+                <user_uuid type="TextField">
+                    <Mask>/^[0-9a-fA-F-]{0,36}$/</Mask>
+                </user_uuid>
             </binding>
         </bindings>
     </items>

@@ -6,7 +6,7 @@ Connexion à l'interface web d'OPNsense avec un fournisseur d'identité OpenID C
 authentik, Keycloak, Microsoft Entra ID, ou tout fournisseur qui gère la découverte OpenID Connect et le flux
 « authorization code ».
 
-Version 0.1.0 : première version, en cours de développement. À tester d'abord sur un pare-feu de test.
+Version 0.1.1 : en cours de développement. À tester d'abord sur un pare-feu de test.
 
 ## Fonctionnement
 - OPNsense (26.x) a un point d'accroche pour l'authentification unique : chaque fournisseur activé de ce plugin
@@ -71,9 +71,9 @@ transformation facultative (minuscules, sans la partie `@domaine`). Ensuite :
 | Faire confiance aux adresses e-mail non vérifiées | Désactivé : quand le nom d'utilisateur est une adresse e-mail, ce doit être le claim `email` du compte et le fournisseur doit envoyer `email_verified: true`. |
 | Groupes requis | Le claim des groupes doit contenir au moins une de ces valeurs (correspondance exacte, casse comprise). |
 | Créer les utilisateurs | L'utilisateur local est créé à la première connexion (mot de passe aléatoire, inutilisable pour une connexion par mot de passe). Nécessite des groupes requis ou des domaines e-mail acceptés, et la liaison ci-dessous. |
-| Groupes synchronisés | Groupes locaux dont l'appartenance suit le claim des groupes à chaque connexion (même nom, sans tenir compte de la casse). Les autres groupes locaux ne sont jamais modifiés. |
+| Groupes synchronisés | Groupes locaux dont l'appartenance suit le claim des groupes à chaque connexion (exactement le même nom, casse comprise). Les autres groupes locaux ne sont jamais modifiés, sauf pour un utilisateur créé à cette connexion : il est retiré de tout autre groupe (le cœur peut laisser l'identifiant d'un utilisateur supprimé dans un groupe et donner cet identifiant au nouvel utilisateur). |
 | Groupes par défaut | Groupes locaux toujours attribués. |
-| Lier les utilisateurs à leur compte chez le fournisseur | Activé par défaut : le compte du fournisseur (`sub`) qui se connecte en premier comme un utilisateur local est enregistré ; les connexions suivantes comme cet utilisateur doivent venir du même compte. Renommer un compte chez le fournisseur ne peut pas donner accès à un autre utilisateur local. Les liaisons sont listées sous les fournisseurs ; en supprimer une autorise un autre compte. |
+| Lier les utilisateurs à leur compte chez le fournisseur | Activé par défaut : le compte du fournisseur (`sub`) qui se connecte en premier comme un utilisateur local est enregistré ; les connexions suivantes comme cet utilisateur doivent venir du même compte. Renommer un compte chez le fournisseur ne peut pas donner accès à un autre utilisateur local. Les liaisons sont listées sous les fournisseurs ; en supprimer une autorise un autre compte. Une liaison appartient à un utilisateur local, pas à son nom : quand l'utilisateur est supprimé (ou supprimé puis recréé), la liaison est affichée « orpheline » et le compte du fournisseur est refusé tant que la liaison n'est pas supprimée, ou enregistrée de nouveau par un administrateur. |
 | Utilisateurs locaux existants | Utilisateurs locaux qui existent avant leur première connexion par ce fournisseur (créés à la main). « Seulement avec une liaison ajoutée par un administrateur » (par défaut) : ajouter d'abord la liaison dans la grille des liaisons (fournisseur, `sub` du compte, utilisateur local). « Liés à leur première connexion » : le premier compte du fournisseur avec ce nom d'utilisateur obtient l'utilisateur local (seulement si les utilisateurs ne peuvent pas choisir leur nom d'utilisateur chez le fournisseur). Un utilisateur lié par un fournisseur est refusé par un autre fournisseur tant qu'une liaison n'est pas ajoutée pour celui-ci. |
 | Autoriser les comptes système | Désactivé par défaut : `root` et les autres comptes système ne peuvent pas se connecter par un fournisseur. |
 | Algorithme du jeton d'identité (Avancé) | Par défaut : les algorithmes asymétriques annoncés par le fournisseur (RS256 s'il n'en annonce aucun). HS256/384/512 (secret client comme clé) seulement si choisis ici. |
@@ -119,7 +119,7 @@ aucun autre serveur ne reste.
 - La redirection après la connexion ne va que vers une page locale de l'interface.
 - La session est celle de l'interface du cœur (nouvel identifiant de session après la connexion).
 
-## Limites (0.1.0)
+## Limites (0.1.1)
 - Pas de déconnexion chez le fournisseur : la déconnexion de l'interface ne termine que la session du pare-feu.
 - Pas de jetons d'identité chiffrés (JWE), pas de signatures PS256 / EdDSA.
 - Les noms de groupes contenant une virgule ne peuvent pas être synchronisés (la synchronisation du cœur découpe sur
